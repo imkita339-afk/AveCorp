@@ -1,4 +1,5 @@
 #![windows_subsystem = "windows"]
+mod deck;
 mod game;
 mod hands;
 mod state;
@@ -55,12 +56,10 @@ enum Command {
     },
     Topic {
         theme: usize,
-        alternate: bool,
+        length: usize,
+        mix: bool,
     },
     Fx,
-    Questions {
-        items: Option<Vec<[String; 2]>>,
-    },
     Answers {
         values: Vec<String>,
     },
@@ -92,39 +91,24 @@ struct App {
     bundled: PathBuf,
     gallery: Gallery,
     session: Session,
-    quiz: Vec<[String; 2]>,
 }
 impl App {
     fn new(root: PathBuf, bundled: PathBuf) -> Self {
         let mut session = Session::load(&root);
-        if session.theme >= 5 || session.slide > 5 {
-            session.theme = 0;
-            session.slide = 0;
-        }
-        if session.questions.as_ref().is_some_and(|q| q.is_empty()) {
-            session.questions = None;
-        }
-        let quiz: Vec<[String; 2]> = serde_json::from_str(include_str!("../ui/quiz.json")).unwrap();
         let photos = catalog(session.folder.as_ref().unwrap_or(&bundled));
         if session.photo >= photos.len() {
             session.photo = 0;
-        }
-        if session.quiz >= session.questions.as_ref().unwrap_or(&quiz).len() {
-            session.quiz = 0;
         }
         Self {
             root,
             bundled,
             session,
             gallery: Arc::new(RwLock::new(photos)),
-            quiz,
         }
     }
     fn view(&self) -> Value {
         let mut data = serde_json::to_value(&self.session).unwrap();
-        if self.session.questions.is_none() {
-            data["questions"] = json!(self.quiz);
-        }
+        data["topics"] = json!(&*deck::TOPICS);
         let photos = self.gallery.read().unwrap();
         data["photos"] = json!(*photos);
         data["version"] = json!(env!("CARGO_PKG_VERSION"));
@@ -153,14 +137,11 @@ impl App {
             }
             Reset => next.restart(),
             Open { scene } => {
-                if !matches!(
-                    scene.as_str(),
-                    "home" | "quiz" | "photo" | "pitch" | "scores" | "pause"
-                ) {
+                if !Session::valid_scene(&scene) {
                     return Err("Неизвестный экран.".into());
                 }
                 if scene != next.scene {
-                    let carry = next.scene == "home" && matches!(scene.as_str(), "quiz" | "photo");
+                    let carry = next.scene == "home" && scene == "photo";
                     if !carry {
                         next.game.clear_selection();
                     }
@@ -169,42 +150,15 @@ impl App {
                 }
             }
             Step { index } => match next.scene.as_str() {
-                "quiz" if index < next.questions.as_ref().unwrap_or(&self.quiz).len() => {
-                    next.quiz = index;
-                    next.game.clear_selection()
-                }
                 "photo" if index < self.gallery.read().unwrap().len() => {
                     next.photo = index;
                     next.game.clear_selection()
                 }
-                "pitch" if index <= 5 => next.slide = index,
+                "pitch" if index <= next.deck.len() + 1 => next.slide = index,
                 _ => return Err("Такого раунда нет.".into()),
             },
-            Topic { theme, alternate } if theme < 5 => {
-                next.theme = theme;
-                next.alternate = alternate;
-                next.slide = 0;
-            }
+            Topic { theme, length, mix } => next.new_round(theme, length, mix)?,
             Fx => next.fx = !next.fx,
-            Questions { items } => {
-                if let Some(ref a) = items
-                    && (a.is_empty()
-                        || a.len() > 300
-                        || a.iter()
-                            .flatten()
-                            .any(|t| t.trim().is_empty() || t.chars().count() > 250))
-                {
-                    return Err(
-                        "Нужно от 1 до 300 пар. Заполните каждый вопрос и ответ, до 250 знаков."
-                            .into(),
-                    );
-                }
-                next.questions = items;
-                next.quiz = 0;
-                if next.scene == "quiz" {
-                    next.game.clear_selection()
-                }
-            }
             Answers { values } => {
                 let gallery = self.gallery.read().unwrap();
                 if values.len() != gallery.len() {
@@ -260,6 +214,8 @@ fn asset(path: &str, gallery: &Gallery) -> Response<Cow<'static, [u8]>> {
     let bytes: Cow<'static, [u8]> = match path {
         "/" | "/index.html" => embed!("index.html"),
         "/app.js" => embed!("app.js"),
+        "/deck.js" => embed!("deck.js"),
+        "/deck.css" => embed!("deck.css"),
         "/style.css" => embed!("style.css"),
         "/icon.ico" => embed!("icon.ico"),
         "/art/party.webp" => embed!("art/party.webp"),
@@ -269,6 +225,11 @@ fn asset(path: &str, gallery: &Gallery) -> Response<Cow<'static, [u8]>> {
         "/art/alt1.webp" => embed!("art/alt1.webp"),
         "/art/alt3.webp" => embed!("art/alt3.webp"),
         "/art/alt4.webp" => embed!("art/alt4.webp"),
+        "/art/mad1.webp" => embed!("art/mad1.webp"),
+        "/art/mad2.webp" => embed!("art/mad2.webp"),
+        "/art/mad3.webp" => embed!("art/mad3.webp"),
+        "/art/mad4.webp" => embed!("art/mad4.webp"),
+        "/art/mad5.webp" => embed!("art/mad5.webp"),
         "/fonts/manrope-cyrillic.woff2" => embed!("fonts/manrope-cyrillic.woff2"),
         "/fonts/manrope-latin.woff2" => embed!("fonts/manrope-latin.woff2"),
         "/fonts/unbounded-cyrillic.woff2" => embed!("fonts/unbounded-cyrillic.woff2"),

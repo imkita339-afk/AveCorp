@@ -37,7 +37,7 @@ const icons = {
   down: 'M4 16v4h16v-4M12 3v12m-5-5 5 5 5-5',
   clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5l3 2',
   photo: 'M3 3h18v18H3zM3 18l6-6 4 4 3-3 5 5M16 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0Z',
-  edit: 'M4 16 17 3l4 4-13 13-5 1zM14 6l4 4',
+
   desk: 'M3 4h18v13H3zM8 21h8m-4-4v4',
 };
 const ic = (name) => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[name]}"/></svg>`;
@@ -117,7 +117,7 @@ function updateHands() {
 function drawHeader() {
   const title = {
     photo: 'Угадай коллегу',
-    quiz: 'Вопросы',
+
     pitch: 'Презентация вслепую',
     scores: 'Итоги',
     pause: 'Антракт',
@@ -139,8 +139,7 @@ function home() {
     <h1>После <em>смены</em></h1>
     <div class="menu">
       ${row('photo', '01', 'Угадай коллегу', S.photos.length ? plural(S.photos.length, 'портрет', 'портрета', 'портретов') : 'Загрузить фото')}
-      ${row('pitch', '02', 'Презентация вслепую', '5 тем')}
-      ${row('quiz', '03', 'Вопросы', plural(S.questions.length, 'вопрос', 'вопроса', 'вопросов'))}
+      ${row('pitch', '02', 'Презентация вслепую', plural(S.topics.length, 'тема', 'темы', 'тем'))}
     </div></div>`;
   foot.innerHTML =
     (names().length
@@ -156,109 +155,58 @@ function selection() {
     ${b('point', '1 балл', 'plus', 'point')}${ib('undo', 'Отменить выбор', 'reset')}
     ${inPitch() ? '' : ib('clear', 'Засчитать выход и выбрать другого', 'check')}</div>`;
 }
-function qa() {
-  const photo = mode() === 'photo',
-    index = photo ? S.photo : S.quiz,
-    total = photo ? S.photos.length : S.questions.length;
+function portraits() {
+  const index = S.photo,
+    total = S.photos.length;
   if (!total) {
     main.innerHTML = `<section class="center"><h2>Портреты коллег</h2><p>Выберите папку с изображениями PNG, JPG или WebP.<br>Файлы останутся на этом компьютере.</p>${b('folder', 'Выбрать папку', 'folder', 'primary')}</section>`;
     foot.innerHTML = b('home', 'В меню', 'back');
     return;
   }
   const p = S.photos[index],
-    question = photo ? 'Кто здесь с кем?' : S.questions[index][0],
-    solution = photo ? answer(p) : S.questions[index][1];
-  main.innerHTML = `<div class="qa ${photo ? 'portrait' : ''}">
-    ${photo ? `<img class="face" alt="Загаданный портрет" src="/portrait/${p.key}">` : ''}
-    <section class="question"><div class="counter">${photo ? 'Портрет' : 'Вопрос'} ${pad(index + 1)} <span>из ${pad(total)}</span></div>
-    <h2 class="${question.length > 102 ? 'long' : ''}">${esc(question)}</h2>
-    ${revealed ? `<div class="answer">${esc(solution || 'Ведущий объявляет ответ')} </div>` : photo ? '<p>Назовите коллегу и знаменитость.</p>' : ''}
+    solution = answer(p);
+  main.innerHTML = `<div class="qa portrait">
+    <img class="face" alt="Загаданный портрет" src="/portrait/${p.key}">
+    <section class="question"><div class="counter">Портрет ${pad(index + 1)} <span>из ${pad(total)}</span></div>
+    <h2>Кто здесь с кем?</h2>
+    ${revealed ? `<div class="answer">${esc(solution || 'Ведущий объявляет ответ')} </div>` : '<p>Назовите коллегу и знаменитость.</p>'}
     <div class="row">${revealed ? b('reveal', 'Скрыть ответ', 'eye', 'flat') : b('reveal', 'Показать ответ', 'eye', 'primary')}
     ${ib('timer', 'Таймер на 30 секунд', 'clock')}<strong id="time"></strong></div></section></div>`;
   foot.innerHTML =
     selection() +
     `<div class="row">${index ? ib('prev', 'Назад', 'back') : ''}${b('next', index === total - 1 ? 'Завершить' : 'Дальше', 'arrow', 'reverse')}</div>`;
 }
-const topics = [
-  [
-    'Развитие ГК «Ярошенко С. А.»',
-    'Склад в Красноярске уже принимает товары, а кондитеры собирают подарки. Как доставить первый новогодний заказ за полярный круг?',
-  ],
-  [
-    'Случайная доработка 1С:ERP 2027',
-    'Программист добавил кнопку «Согласовать с котом». Докажите, что за эту функцию стоит брать ежемесячную плату.',
-  ],
-  [
-    'Выборы начальника IT-отдела',
-    'Пообещайте избирателям, что принтеры перестанут ломаться по пятницам. Объясните, куда уйдёт бюджет.',
-  ],
-  [
-    'Как заслужить повышение, если ты уже начальник?',
-    'Придумайте себе новую должность и убедите руководство, что без неё компания теряет деньги.',
-  ],
-  [
-    'Как начать утро, если ты проснулся на работе?',
-    'До планёрки семь минут. Превратите ночёвку в офисе в новую услугу для сотрудников.',
-  ],
-];
-const plots = [
-  [
-    'Деградация сотрудника после корпоратива',
-    'Остаток деловой хватки',
-    ['18:00', '20:00', '22:00', '00:00', '02:00'],
-    [100, 84, 53, 21, 3],
-  ],
-  [
-    'Вероятность согласования заявки',
-    'Шансы получить одобрение',
-    ['До еды', 'Завтрак', 'Обед', 'Ужин', 'После еды'],
-    [5, 90, 25, 97, 8],
-  ],
-  [
-    'Доверие к кандидату',
-    'Поддержка в IT-отделе',
-    ['Старт', 'Новый Wi-Fi', 'Премия', 'Сбой сети', 'Перезапуск'],
-    [25, 60, 99, 4, 82],
-  ],
-  ['Занятость начальника', 'Доля дня на совещаниях', ['Пн', 'Вт', 'Ср', 'Чт', 'Пт'], [12, 26, 45, 75, 99]],
-  [
-    'Готовность к планёрке',
-    'Способность говорить связно',
-    ['07:53', '07:55', '07:57', '07:59', '08:00'],
-    [4, 12, 43, 88, 2],
-  ],
-];
-function plot(i) {
-  const [title, label, ticks, values] = plots[i];
-  return `<div class="plot"><h2>${title}</h2><p>${label}, %</p>
-  <div class="columns">${values.map((v, k) => `<div style="--v:${v}%"><span>${v}%</span><strong>${ticks[k]}</strong></div>`).join('')}</div>
-  <small>Шуточные данные</small></div>`;
-}
 function pitch() {
-  const t = S.theme,
+  const current = S.topics[S.theme],
     n = S.slide,
-    alt = S.alternate && t > 0;
+    limit = S.deck.length;
   if (!n) {
-    main.innerHTML = `<div class="pitchIntro"><div class="topic"><h2>${topics[t][0]}</h2><p>${topics[t][1]}</p>
-    <p class="rules">Четыре человека, по слайду на каждого. Продолжайте мысль предыдущего спикера и защитите общий бизнес-план.</p>
-    ${t ? b('alternate', alt ? 'Слайды темы. Сменить на основные' : 'Основные слайды. Сменить на тематические', 'shuffle', 'flat') : ''}</div>
-    <div class="topics"><h3>Выберите тему</h3>${topics.map(([title], i) => b('topic', `<small>${pad(i + 1)}</small>${title}`, '', i === t ? 'chosen' : '', `data-i="${i}"`)).join('')}</div></div>`;
+    const rounds = S.length / 4;
+    const strategy = S.mix
+      ? 'Случайный набор из всех тем. В каждой четвёрке есть график.'
+      : S.length === 12
+        ? 'После восьми слайдов темы появятся четыре случайных.'
+        : 'Слайды выбранной темы идут по порядку.';
+    main.innerHTML = `<div class="pitchIntro">
+      <section class="topic"><h2>${esc(current.title)}</h2><p>${esc(current.prompt)}</p>
+      <div class="choices"><span>Слайды</span><div class="choiceRow">${[4, 8, 12].map((size) => b('size', size, '', size === S.length ? 'on' : '', `data-i="${size}" aria-pressed="${size === S.length}"`)).join('')}</div>
+      <span>Порядок</span><div class="choiceRow">${['По теме', 'Полный абсурд'].map((l, i) => b('mix', l, '', Number(S.mix) === i ? 'on' : '', `data-i="${i}" aria-pressed="${Number(S.mix) === i}"`)).join('')}</div></div>
+      <p class="rules">Четыре спикера выступают по очереди, ${plural(rounds, 'круг', 'круга', 'кругов')}. ${strategy}</p>
+      ${S.mix || S.length === 12 ? b('remix', S.mix ? 'Перемешать заново' : 'Заменить последние четыре', 'shuffle', 'flat remix') : ''}
+      </section>
+      <section class="topics"><h3>Выберите тему</h3><div class="topicList">${S.topics.map(({ title }, i) => b('topic', `<small>${pad(i + 1)}</small>${esc(title)}`, '', i === S.theme ? 'chosen' : '', `data-i="${i}" aria-pressed="${i === S.theme}"`)).join('')}</div></section>
+    </div>`;
+    $('.topics .chosen').scrollIntoView({ block: 'nearest' });
     foot.innerHTML = selection() + b('next', 'Начать показ', 'play', 'primary');
-  } else if (n === 5) {
+  } else if (n === limit + 1) {
     main.innerHTML = `<section class="center"><h2>План защищён!</h2><p>${esc(names().join(' · ') || 'Слово залу. Кто готов инвестировать?')}</p>
-      <div class="row">${names().length ? b('point', 'Баллы команде', 'plus', 'primary') : ''}${b('again', 'Другая тема', 'shuffle')}</div></section>`;
+      <div class="row">${names().length ? b('point', 'Баллы команде', 'plus', 'primary') : ''}${b('again', 'Новый раунд', 'shuffle')}</div></section>`;
     foot.innerHTML = ib('prev', 'Назад', 'back') + b('scores', 'К итогам', 'trophy');
   } else {
-    const src = ['', 'penguin', '', 'wc', 'fryer'][n];
-    const visual =
-      n === 2
-        ? plot(alt ? t : 0)
-        : alt
-          ? `<div class="altPhoto" style="background-image:url(/art/alt${n}.webp);background-position:${((t - 1) % 2) * 100}% ${Math.floor((t - 1) / 2) * 100}%"></div>`
-          : `<img class="slide" src="/art/${src}.webp" alt="Слайд ${n}">`;
-    main.innerHTML = `<div class="screen">${visual}</div>`;
-    foot.innerHTML = `<div class="row">${ib('prev', 'Назад', 'back')}<strong>${n} / 4</strong><span class="speaker">${esc(names()[n - 1] || 'Участник ' + n)}</span></div>
-      <div class="row"><strong id="time"></strong>${ib('timer', '30 секунд', 'clock')}${b('next', n === 4 ? 'Финал' : 'Дальше', 'arrow', 'reverse primary')}</div>`;
+    const who = (n - 1) % 4;
+    main.innerHTML = `<div class="screen">${window.renderCard(S.deck[n - 1])}</div>`;
+    foot.innerHTML = `<div class="row">${ib('prev', 'Назад', 'back')}<strong>${n} / ${limit}</strong><span class="speaker">${esc(names()[who] || 'Участник ' + (who + 1))}</span></div>
+      <div class="row"><strong id="time"></strong>${ib('timer', '30 секунд', 'clock')}${b('next', n === limit ? 'Финал' : 'Дальше', 'arrow', 'reverse primary')}</div>`;
   }
 }
 function scores() {
@@ -285,10 +233,10 @@ function scores() {
 }
 function render() {
   document.body.classList.toggle('still', !S.fx);
-  shell.className = mode() + (inPitch() && S.slide > 0 && S.slide < 5 ? ' projecting' : '');
+  shell.className = mode() + (inPitch() && S.slide > 0 && S.slide <= S.deck.length ? ' projecting' : '');
   drawHeader();
   if (mode() === 'home') home();
-  if (['photo', 'quiz'].includes(mode())) qa();
+  if (mode() === 'photo') portraits();
   if (mode() === 'pitch') pitch();
   if (mode() === 'scores') scores();
   if (mode() === 'pause') {
@@ -383,7 +331,6 @@ function settings() {
     'Настройки',
     `<div class="settings">
     ${b('answers', `Портреты и ответы<small>${S.photos.length}</small>`, 'photo')}
-    ${b('questions', `Вопросы и ответы<small>${S.questions.length}</small>`, 'edit')}
     ${b('fx', `Эффекты<small>${S.fx ? 'Включены' : 'Выключены'}</small>`, 'spark')}
     ${b('phone', `Поднятие руки с телефона<small>${phone ? 'Включено' : 'Выключено'}</small>`, 'qr')}
     ${b('reset', 'Начать вечер заново', 'reset', 'danger')}
@@ -401,19 +348,6 @@ function answers() {
     b('folder', 'Папка', 'folder') +
       (S.folder ? b('bundled', 'Встроенные', '', 'flat') : '') +
       (S.photos.length ? b('saveKeys', 'Сохранить', 'check', 'primary') : ''),
-  );
-}
-function questionRow([q, a]) {
-  return `<div class="qrow"><div><textarea rows="2" maxlength="250" placeholder="Вопрос">${esc(q)}</textarea><textarea rows="2" maxlength="250" placeholder="Ответ">${esc(a)}</textarea></div>${ib('delQ', 'Удалить вопрос', 'minus')}</div>`;
-}
-function questions() {
-  openPanel(
-    'questions',
-    'Вопросы и ответы',
-    `<p>При сохранении викторина начнётся с первого вопроса.</p><div id="items">${S.questions.map(questionRow).join('')}</div>`,
-    b('defaultQ', 'Вернуть исходные', '', 'flat') +
-      b('addQ', 'Вопрос', 'plus') +
-      b('saveQ', 'Сохранить', 'check', 'primary'),
   );
 }
 function drawScreen() {
@@ -484,17 +418,17 @@ async function go(scene) {
 }
 async function step(dir) {
   if (inPitch()) {
-    if (S.slide === 5 && dir === 1) {
+    if (S.slide === S.deck.length + 1 && dir === 1) {
       await go('scores');
       return;
     }
     const index = S.slide + dir;
     if (index < 0) return;
     await set('step', { index });
-    if (index === 5) confetti();
-  } else if (['photo', 'quiz'].includes(mode())) {
-    const index = (mode() === 'photo' ? S.photo : S.quiz) + dir;
-    const total = mode() === 'photo' ? S.photos.length : S.questions.length;
+    if (index === S.deck.length + 1) confetti();
+  } else if (mode() === 'photo') {
+    const index = S.photo + dir;
+    const total = S.photos.length;
     if (index < 0 || !total) return;
     if (index >= total) {
       await go('scores');
@@ -531,7 +465,6 @@ async function action(a, el) {
     switch (a) {
       case 'home':
       case 'photo':
-      case 'quiz':
       case 'pitch':
       case 'scores':
         await go(a);
@@ -648,19 +581,26 @@ async function action(a, el) {
         if (revealed) confetti(54);
         break;
       case 'topic':
-      case 'alternate':
-        await set('topic', {
-          theme: a === 'topic' ? i : S.theme,
-          alternate: a === 'topic' ? (i === S.theme ? S.alternate : i !== 0) : !S.alternate,
-        });
+      case 'size':
+      case 'mix':
+      case 'remix':
+      case 'again': {
+        const theme = a === 'topic' ? i : S.theme;
+        const length = a === 'size' ? i : S.length;
+        const mix = a === 'mix' ? Boolean(i) : S.mix;
+        if (a !== 'again' && a !== 'remix' && S.theme === theme && S.length === length && S.mix === mix)
+          break;
+        if (a === 'again') {
+          await set('clear');
+          raisedNames = [];
+        }
+        const top = $('.topicList')?.scrollTop ?? 0;
+        await set('topic', { theme, length, mix });
         render();
+        if (a !== 'again') $('.topicList').scrollTop = top;
+        if (a === 'remix') toast('Новые слайды готовы');
         break;
-      case 'again':
-        await set('clear');
-        await set('step', { index: 0 });
-        raisedNames = [];
-        render();
-        break;
+      }
       case 'timer':
         if (until) clearTimer();
         else until = Date.now() + 30000;
@@ -678,9 +618,6 @@ async function action(a, el) {
       case 'answers':
         answers();
         break;
-      case 'questions':
-        questions();
-        break;
       case 'folder':
       case 'bundled':
         await set('folder', { default: a === 'bundled' });
@@ -695,33 +632,6 @@ async function action(a, el) {
         render();
         toast('Ответы сохранены');
         break;
-      case 'addQ':
-        $('#items').insertAdjacentHTML('beforeend', questionRow(['', '']));
-        $('#items .qrow:last-child textarea').focus();
-        break;
-      case 'delQ':
-        el.closest('.qrow').remove();
-        break;
-      case 'defaultQ':
-      case 'saveQ': {
-        if (a === 'defaultQ' && !el.dataset.confirm) {
-          el.dataset.confirm = 'yes';
-          $('#error').textContent = 'Изменённые вопросы будут удалены. Для подтверждения нажмите ещё раз.';
-          break;
-        }
-        const items =
-          a === 'defaultQ'
-            ? null
-            : $$('.qrow').map((row) =>
-                Array.from(row.querySelectorAll('textarea')).map((x) => x.value.trim()),
-              );
-        await set('questions', { items });
-        revealed = false;
-        closePanel();
-        render();
-        toast('Вопросы сохранены');
-        break;
-      }
       case 'check':
         void checkUpdates();
         break;
@@ -748,7 +658,7 @@ async function action(a, el) {
         openPanel(
           'reset',
           'Начать вечер заново?',
-          '<p>Обнулятся баллы и число выходов. Имена, портреты и ваши вопросы сохранятся.</p>',
+          '<p>Обнулятся баллы и число выходов. Имена и портреты с ответами сохранятся.</p>',
           b('close', 'Отмена') + b('doReset', 'Начать заново', 'reset', 'primary'),
         );
         break;
@@ -795,7 +705,13 @@ document.addEventListener('keydown', (e) => {
     Escape: mode() === 'home' ? (full ? 'full' : '') : 'home',
   }[e.key];
   if (e.code === 'Space')
-    cmd = inPitch() ? 'next' : ['quiz', 'photo'].includes(mode()) ? (revealed ? 'next' : 'reveal') : '';
+    cmd = inPitch()
+      ? 'next'
+      : mode() === 'photo' && S.photos.length > 0
+        ? revealed
+          ? 'next'
+          : 'reveal'
+        : '';
   if (cmd) {
     e.preventDefault();
     void action(cmd);

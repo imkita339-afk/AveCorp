@@ -1,0 +1,447 @@
+.pitchIntro {
+  display: grid;
+  grid-template-columns: 1.04fr 1fr;
+  gap: 6.5vw;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 3.3vh 0;
+  align-items: center;
+}
+.topic,
+.topics {
+  min-width: 0;
+  max-height: 100%;
+  min-height: 0;
+}
+.topic {
+  overflow-y: auto;
+  padding: 0.45rem 0.45rem 0.45rem 0;
+}
+.topic h2 {
+  font-size: min(2.8vw, 5.3vh);
+  line-height: 1.22;
+}
+.topic p {
+  margin: 1rem 0;
+  color: var(--ink);
+  font-size: 1.08rem;
+  line-height: 1.42;
+  max-width: 48ch;
+}
+.topic .rules {
+  font-size: 0.92rem;
+  color: var(--mute);
+  margin-bottom: 0;
+}
+.choices {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.7rem 1rem;
+  margin: 1.55rem 0 1.15rem;
+  align-items: center;
+}
+.choices > span {
+  font-size: 0.93rem;
+  color: var(--mute);
+}
+.choiceRow {
+  display: flex;
+  gap: 0.28rem;
+  flex-wrap: wrap;
+}
+.choiceRow button {
+  min-width: 3.4rem;
+  min-height: 2.55rem;
+  padding: 0.54rem 0.95rem;
+  font-size: 0.95rem;
+}
+.choiceRow .on {
+  background: var(--ink);
+  color: var(--bg);
+}
+.choiceRow [data-a='mix'].on[data-i='1'] {
+  background: var(--lime);
+}
+button.remix {
+  color: var(--purple);
+  margin: 0.55rem 0 0 -0.55rem;
+  font-size: 0.9rem;
+}
+.topics {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  justify-content: center;
+}
+.topics h3 {
+  margin: 0 0 1.7vh;
+  font-size: 1.05rem;
+}
+.topicList {
+  overflow: auto;
+  min-height: 0;
+  padding-right: 0.8rem;
+}
+.topics button {
+  min-height: 5.8vh;
+  width: 100%;
+  line-height: 1.25;
+  padding: 0.76vh 0.3rem 0.76vh 0;
+  font-size: clamp(14px, 1.22vw, 22px);
+}
+.topics button.chosen small {
+  color: var(--lime);
+}
+.topicList button:focus-visible {
+  outline-offset: -3px;
+}
+.projecting footer > div:first-child {
+  min-width: 0;
+}
+.projecting footer strong {
+  flex-shrink: 0;
+}
+.screen {
+  container-type: size;
+}
+.cardSlide.graph svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  stroke: none;
+  fill: none;
+  stroke-width: 0;
+  font-family: Manrope, sans-serif;
+}
+.graph .displayFont {
+  font-family: var(--font);
+  letter-spacing: -0.03em;
+}
+.growY,
+.growX,
+.growMid {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: stretchY 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.growX,
+.growMid {
+  transform-origin: left center;
+  animation-name: stretchX;
+}
+.growMid {
+  transform-origin: center;
+}
+.trace {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: trace 0.9s cubic-bezier(0.16, 0.88, 0.4, 1);
+}
+@keyframes trace {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes stretchY {
+  from {
+    transform: scaleY(0.04);
+  }
+}
+@keyframes stretchX {
+  from {
+    transform: scaleX(0.04);
+  }
+}
+.prop {
+  display: grid;
+  place-items: center;
+  line-height: 1.32;
+  color: #171625;
+  font-size: 2.5cqw;
+  font-weight: 650;
+}
+.prop p {
+  color: inherit;
+  line-height: inherit;
+}
+.prop h3 {
+  font-size: 3.25cqw;
+  line-height: 1.2;
+  font-family: var(--font);
+}
+.prop.memo {
+  background: #6155af;
+}
+.memoPaper {
+  width: 85cqw;
+  background: #fff9e9;
+  box-shadow: 0 1.45cqw 3cqw #281d6f66;
+  padding: 3.55cqw 5cqw 3cqw;
+}
+.paperLine,
+.sign,
+.receipt p,
+.windowBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.paperLine {
+  font-size: 1.8cqw;
+  letter-spacing: 0.045em;
+  font-weight: 800;
+  text-transform: uppercase;
+  border-bottom: 0.2cqw solid;
+  padding-bottom: 1.4cqw;
+}
+.memoPaper h3 {
+  margin: 2.6cqw 0 1.85cqw;
+}
+.memoPaper p {
+  font-size: 2.53cqw;
+  font-family: Georgia, serif;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.sign {
+  margin-top: 3.4cqw;
+  font-size: 2cqw;
+}
+.sign strong {
+  border: 0.28cqw solid currentColor;
+  padding: 0.45cqw 1cqw;
+  font-weight: 800;
+  transform: rotate(-7deg);
+  color: #ab3028;
+  letter-spacing: 0.04em;
+}
+.prop.chat {
+  background: #093735;
+  color: #fff;
+}
+.conversation {
+  width: 82cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 1.35cqw;
+}
+.conversation h3 {
+  font-size: 3.05cqw;
+  text-align: center;
+}
+.conversation time {
+  text-align: center;
+  color: #c5e1dd;
+  margin-bottom: 1.2cqw;
+  font-size: 1.72cqw;
+}
+.conversation p {
+  align-self: flex-start;
+  border-radius: 1.8cqw 1.8cqw 1.8cqw 0.22cqw;
+  max-width: 73cqw;
+  font-size: 2.45cqw;
+  padding: 1.25cqw 2.2cqw;
+  color: #132326;
+  background: #e6fcff;
+  animation: appear 0.38s var(--delay) both cubic-bezier(0.16, 1, 0.3, 1);
+}
+.conversation p:nth-of-type(even) {
+  align-self: flex-end;
+  background: #e1fb74;
+  border-radius: 1.8cqw 1.8cqw 0.22cqw 1.8cqw;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(0.9cqw);
+  }
+}
+.prop.ticket {
+  background: #253466;
+}
+.ticketPaper {
+  width: 88cqw;
+  display: grid;
+  grid-template-columns: 1fr 22cqw;
+  overflow: hidden;
+  border-radius: 1.3cqw;
+  background: #f8eed3;
+}
+.ticketDetails {
+  padding: 3.75cqw 3.8cqw;
+}
+.ticketDetails h3 {
+  font-size: 2.8cqw;
+  border-bottom: 0.23cqw solid;
+  padding-bottom: 1.55cqw;
+}
+.ticketDetails div {
+  display: grid;
+  gap: 0.15cqw;
+  margin-top: 1.8cqw;
+}
+.ticketDetails span,
+.stub span {
+  font-size: 1.55cqw;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  font-weight: 800;
+}
+.ticketDetails b {
+  font-size: 2.4cqw;
+  font-weight: 800;
+}
+.stub {
+  background: #ffb36b;
+  border-left: 0.23cqw dashed;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1cqw;
+}
+.stub strong {
+  font: 800 7cqw/1.05 var(--font);
+  letter-spacing: -0.04em;
+}
+.stub i {
+  margin-top: 2cqw;
+  width: 15cqw;
+  height: 5cqw;
+  background: repeating-linear-gradient(
+    90deg,
+    currentColor 0 0.2cqw,
+    transparent 0.2cqw 0.45cqw,
+    currentColor 0.45cqw 1cqw,
+    transparent 1cqw 1.3cqw,
+    currentColor 1.3cqw 1.46cqw,
+    transparent 1.46cqw 1.8cqw
+  );
+}
+.prop.bill {
+  background: #ef9464;
+}
+.receipt {
+  width: 72cqw;
+  padding: 3.5cqw 4cqw;
+  background: #fffdf2;
+  text-align: center;
+  font:
+    600 1.9cqw/1.32 Consolas,
+    monospace;
+  box-shadow: 0 1.4cqw 2.5cqw #7d3f2138;
+}
+.receipt h3 {
+  font:
+    800 3.25cqw Manrope,
+    sans-serif;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.3cqw;
+}
+.purchases {
+  margin: 2.4cqw 0 1.45cqw;
+  padding: 1.3cqw 0;
+  border-block: 0.17cqw dashed;
+}
+.purchases p {
+  font-size: 2.03cqw;
+  white-space: nowrap;
+  line-height: 1.92;
+}
+.total {
+  font-size: 3cqw;
+}
+.tear {
+  margin-top: 2cqw;
+  font:
+    700 2cqw Manrope,
+    sans-serif;
+}
+.prop.error {
+  background: #087574;
+}
+.mockWindow {
+  width: 81cqw;
+  border: 0.4cqw outset #ececec;
+  background: #dcdcd7;
+  font-family: 'Segoe UI', sans-serif;
+  font-weight: 500;
+  box-shadow: 0.8cqw 1cqw 0 #09202c44;
+}
+.windowBar {
+  background: #1b2a84;
+  padding: 0.8cqw 1.4cqw;
+  color: white;
+  font-size: 2.2cqw;
+  font-weight: 750;
+}
+.windowBar span {
+  line-height: 0.98;
+  font-size: 2.6cqw;
+  color: #141424;
+  background: #dcdcd7;
+  padding: 0.03cqw 0.55cqw;
+  border: 0.22cqw outset white;
+}
+.windowText {
+  padding: 3cqw 4cqw 1.2cqw;
+}
+.windowText h3 {
+  font:
+    720 3.38cqw/1.19 'Segoe UI',
+    sans-serif;
+  margin-bottom: 1.5cqw;
+}
+.windowText p {
+  font-size: 2.5cqw;
+  line-height: 1.35;
+}
+.fakeButtons {
+  display: flex;
+  gap: 1.65cqw;
+  justify-content: flex-end;
+  margin: 2.35cqw 4cqw 3.2cqw;
+}
+.fakeButtons b {
+  font-size: 2.05cqw;
+  min-width: 20cqw;
+  font-weight: 600;
+  text-align: center;
+  border: 0.3cqw outset white;
+  padding: 0.7cqw 1.8cqw;
+}
+@media (max-height: 700px), (max-width: 1050px) {
+  .pitchIntro {
+    gap: 4.25vw;
+    padding: 2.5vh 0;
+  }
+  .topic h2 {
+    font-size: min(2.75vw, 4.6vh);
+  }
+  .topic p {
+    margin: 0.75rem 0;
+    font-size: 0.98rem;
+  }
+  .choices {
+    margin: 1rem 0;
+    gap: 0.55rem 0.65rem;
+  }
+  .choiceRow button {
+    padding: 0.49rem 0.72rem;
+    min-width: 3rem;
+    min-height: 2.38rem;
+    font-size: 0.92rem;
+  }
+  .topics button {
+    min-height: 5.75vh;
+  }
+  .topic .rules {
+    font-size: 0.9rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cardSlide * {
+    animation: none !important;
+  }
+}

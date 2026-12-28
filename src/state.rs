@@ -1,4 +1,4 @@
-use crate::game::Game;
+use crate::{deck, game::Game};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
@@ -11,14 +11,15 @@ type Answers = BTreeMap<String, String>;
 #[serde(default)]
 pub struct Session {
     pub game: Game,
-    pub quiz: usize,
     pub photo: usize,
     pub theme: usize,
+    pub length: usize,
+    pub mix: bool,
+    #[serde(default)]
+    pub deck: Vec<String>,
     pub slide: usize,
-    pub alternate: bool,
     pub fx: bool,
     pub scene: String,
-    pub questions: Option<Vec<[String; 2]>>,
     pub folder: Option<PathBuf>,
     pub answers: Answers,
 }
@@ -26,14 +27,14 @@ impl Default for Session {
     fn default() -> Self {
         Self {
             game: Game::default(),
-            quiz: 0,
             photo: 0,
             theme: 0,
+            length: 8,
+            mix: false,
+            deck: deck::TOPICS[0].cards.to_vec(),
             slide: 0,
-            alternate: false,
             fx: true,
             scene: "home".into(),
-            questions: None,
             folder: None,
             answers: Answers::new(),
         }
@@ -91,16 +92,65 @@ pub fn catalog(folder: &Path) -> Vec<Portrait> {
 }
 
 impl Session {
+    pub fn valid_scene(scene: &str) -> bool {
+        matches!(scene, "home" | "photo" | "pitch" | "scores" | "pause")
+    }
+
+    pub fn new_round(&mut self, theme: usize, length: usize, mix: bool) -> Result<(), String> {
+        let deck = deck::build(theme, length, mix, &self.deck)?;
+        self.theme = theme;
+        self.length = length;
+        self.mix = mix;
+        self.deck = deck;
+        self.slide = 0;
+        Ok(())
+    }
+
+    fn restore(mut self) -> Self {
+        if !Self::valid_scene(&self.scene) {
+            self.scene = "home".into();
+            self.game.clear_selection();
+        }
+        if !deck::valid(self.theme, self.length, self.mix, &self.deck) {
+            // У старых сохранений нет колоды. Никогда не продолжаем показ с
+            // прежнего номера на заново собранных слайдах.
+            self.deck.clear();
+            if self.theme >= deck::TOPICS.len() {
+                self.theme = 0;
+            }
+            if !deck::supported_length(self.length) {
+                self.length = 8;
+            }
+            if self.new_round(self.theme, self.length, self.mix).is_err() {
+                self.restart_deck();
+            }
+        }
+        if self.scene != "pitch" || self.slide > self.deck.len() + 1 {
+            self.slide = 0;
+        }
+        self
+    }
+
     pub fn load(dir: &Path) -> Self {
         let file = dir.join("session.json");
         if let Ok(bytes) = fs::read(&file) {
-            if let Ok(data) = serde_json::from_slice(&bytes) {
-                return data;
+            if let Ok(data) = serde_json::from_slice::<Self>(&bytes) {
+                return data.restore();
             }
             let _ = fs::copy(
                 &file,
                 dir.join(format!("unreadable-{}.json", rand::random::<u64>())),
             );
+            // Ошибка типа в настройках презентации не должна стоить команде очков.
+            if let Ok(serde_json::Value::Object(mut saved)) = serde_json::from_slice(&bytes) {
+                for key in ["theme", "length", "mix", "deck", "slide", "scene"] {
+                    saved.remove(key);
+                }
+                if let Ok(mut data) = serde_json::from_value::<Self>(saved.into()) {
+                    data.game.clear_selection();
+                    return data.restore();
+                }
+            }
         }
         Self::default()
     }
@@ -114,12 +164,18 @@ impl Session {
                     .into()
             })
     }
+    fn restart_deck(&mut self) {
+        self.theme = 0;
+        self.length = 8;
+        self.mix = false;
+        self.deck = deck::TOPICS[0].cards.to_vec();
+        self.slide = 0;
+    }
+
     pub fn restart(&mut self) {
         self.game.reset();
-        self.quiz = 0;
         self.photo = 0;
-        self.theme = 0;
-        self.slide = 0;
+        self.restart_deck();
         self.scene = "home".into();
     }
 }
@@ -127,6 +183,72 @@ impl Session {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn legacy_session_keeps_participation_scores_and_portrait_answers() {
+        let legacy = serde_json::json!({
+            "scene":"quiz", "quiz":4, "questions":[["q","a"]], "alternate":true,
+            "theme":2, "slide":3, "photo":5, "answers":{"portrait-1":"ответ"},
+            "game":{"players":[{"name":"Игрок 1","turns":3,"score":2,"active":true}],"selected":["Игрок 1"]}
+        });
+        let s = serde_json::from_value::<Session>(legacy).unwrap().restore();
+        assert_eq!(s.scene, "home");
+        assert!(s.game.selected.is_empty());
+        assert_eq!(s.game.players[0].turns, 3);
+        assert_eq!(s.game.players[0].score, 2);
+        assert_eq!(s.answers["portrait-1"], "ответ");
+        assert_eq!(s.photo, 5);
+        assert_eq!((s.theme, s.length, s.mix, s.slide), (2, 8, false, 0));
+        assert_eq!(s.deck, deck::TOPICS[2].cards);
+        let saved = serde_json::to_value(s).unwrap();
+        assert!(saved.get("questions").is_none());
+        assert!(saved.get("quiz").is_none());
+    }
+
+    #[test]
+    fn damaged_or_missing_deck_cannot_resume_on_a_different_slide() {
+        for data in [
+            serde_json::json!({"scene":"pitch","slide":3}),
+            serde_json::json!({"scene":"pitch","slide":1,"theme":999,"length":100}),
+            serde_json::json!({"scene":"pitch","slide":1,"deck":["missing"]}),
+        ] {
+            let s = serde_json::from_value::<Session>(data).unwrap().restore();
+            assert_eq!(s.slide, 0);
+            assert!(deck::valid(s.theme, s.length, s.mix, &s.deck));
+        }
+    }
+
+    #[test]
+    fn changing_round_keeps_speakers_and_relaunch_keeps_slide_order() {
+        let mut s = Session {
+            scene: "pitch".into(),
+            ..Session::default()
+        };
+        s.game
+            .set_roster(["А", "Б", "В", "Г"].map(String::from).to_vec())
+            .unwrap();
+        s.game.draw(4, vec![]).unwrap();
+        let team = s.game.clone();
+        s.new_round(9, 12, true).unwrap();
+        assert_eq!(s.game, team);
+        for index in [1, 12, 13, 8] {
+            s.slide = index;
+            let data = serde_json::to_vec(&s).unwrap();
+            let r = serde_json::from_slice::<Session>(&data).unwrap().restore();
+            assert_eq!(r.slide, index);
+            assert_eq!(r.deck, s.deck);
+            assert_eq!(r.game, team);
+        }
+        assert!(s.new_round(0, 5, true).is_err());
+        assert_eq!(s.slide, 8);
+        s.slide = 14;
+        s = s.restore();
+        assert_eq!(s.slide, 0);
+        s.new_round(2, 4, false).unwrap();
+        assert_eq!(s.game, team);
+        assert_eq!(s.deck, deck::TOPICS[2].cards[..4]);
+    }
+
     #[test]
     fn survives_reopen_and_reset() {
         let tmp = std::env::temp_dir().join(format!("test-avecorp-{}", rand::random::<u64>()));
