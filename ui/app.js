@@ -135,7 +135,7 @@ function drawHeader() {
       ? `<div class="brand">${ic('spark')}AveCorp</div>`
       : b('home', 'Меню', 'back', 'flat') + `<div class="crumb">${title[mode()] || ''}</div>`) +
     `<nav>${b('guests', active().length ? plural(active().length, 'участник', 'участника', 'участников') : 'Добавить участников', 'people', 'flat')}
-    ${b('scores', 'Счёт', 'trophy', 'flat')}${mode() === 'price' ? '' : ib('phone', 'Подключить телефоны', 'qr', phone ? 'lit' : '')}
+    ${b('scores', 'Счёт', 'trophy', 'flat')}${live.controls()}
     ${ib('settings', 'Настройки', 'gear', update ? 'available' : '')}${ib('full', 'Во весь экран · F11', full ? 'shrink' : 'full')}</nav>`;
 }
 const want = () => b('pick', 'Хочу ответить<span class="badge"></span>', 'hand', 'hand');
@@ -257,6 +257,7 @@ function render() {
   }
   updateHands();
   clockTick();
+  live.sync();
   if (!S.fx) stopFx();
 }
 
@@ -325,18 +326,7 @@ function pickList() {
       .join('') || '<p>Совпадений нет.</p>';
 }
 function phones() {
-  openPanel(
-    'phone',
-    'Поднять руку с телефона',
-    phone
-      ? `<div class="qr">${phone.qr}<p>Сканируйте код в общей сети Wi-Fi. Введите имя из списка и нажмите «Хочу ответить».</p>
-     <small>${esc(phone.url)}</small></div>`
-      : `<p>Откройте QR-код на общем экране. Гости смогут отправлять заявки, а вы выберете отвечающего из списка.</p>
-    <p>Подключите ноутбук и телефоны к одной доверенной сети Wi-Fi. В гостевой сети связь между устройствами может быть закрыта. В этом случае отмечайте поднятые руки вручную.</p>`,
-    phone
-      ? b('stopPhone', 'Выключить', '', 'flat') + b('pick', 'Заявки', 'hand', 'primary')
-      : b('startPhone', 'Показать QR-код', 'qr', 'primary'),
-  );
+  live.modes();
 }
 function settings() {
   openPanel(
@@ -345,7 +335,7 @@ function settings() {
     `<div class="settings">
     ${b('answers', `Портреты и ответы<small>${S.photos.length}</small>`, 'photo')}
     ${b('fx', `Эффекты<small>${S.fx ? 'Включены' : 'Выключены'}</small>`, 'spark')}
-    ${b('phone', `Поднятие руки с телефона<small>${phone ? 'Включено' : 'Выключено'}</small>`, 'qr')}
+    ${b('phone', `Ответы с телефонов<small>${phone ? 'Включено' : 'Выключено'}</small>`, 'qr')}
     ${b('reset', 'Начать вечер заново', 'reset', 'danger')}
     </div>
     <p>Пробел открывает ответ или следующий слайд. Стрелки переключают задания. F11 разворачивает окно, Esc возвращает в меню.</p>
@@ -482,7 +472,9 @@ async function action(a, el) {
   const rank = $('.ranking'),
     top = rank?.scrollTop;
   try {
+    await live.flush();
     await extra.flush();
+    if (await live.act(a, el)) return;
     switch (a) {
       case 'home':
       case 'photo':
@@ -567,15 +559,19 @@ async function action(a, el) {
         await draw(checked);
         break;
       case 'phone':
+        await extra.saveBids();
         phones();
         break;
       case 'startPhone':
       case 'stopPhone':
+        if (phone) await live.collect(true);
         phone = await rpc('phone', { enabled: a === 'startPhone' });
+        live.reconnect();
         raisedNames = [];
         updateHands();
         drawHeader();
-        phones();
+        if (phone) phones();
+        else closePanel();
         break;
       case 'point':
       case 'minus':
@@ -600,6 +596,7 @@ async function action(a, el) {
         await step(a === 'next' ? 1 : -1);
         break;
       case 'reveal':
+        if (!revealed && phone) await live.collect(true);
         revealed = !revealed;
         clearTimer();
         render();
@@ -691,6 +688,7 @@ async function action(a, el) {
       case 'doReset':
         await set('reset');
         extra.reset();
+        live.reset();
         raisedNames = [];
         revealed = false;
         clearTimer();
@@ -708,6 +706,7 @@ async function action(a, el) {
     report(e);
   } finally {
     busy = false;
+    live.sync();
   }
 }
 document.addEventListener('click', (e) => {
@@ -809,6 +808,7 @@ function confetti(count = 145) {
 (async () => {
   try {
     await set('init');
+    live.init();
     render();
     setTimeout(() => void checkUpdates(), 1500);
   } catch (e) {

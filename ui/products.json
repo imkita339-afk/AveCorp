@@ -4,83 +4,545 @@
     "detail": "Ручная работа, красная икра из мыльной основы. Размер 10 × 5 см.",
     "price": 610,
     "market": "livemaster.ru",
-    "url": "https://www.livemaster.ru/item/57077266-kosmetika-ruchnoj-raboty-mylo-ruchnoj-raboty-buterbrod-s-kras"
+    "url": "https://www.livemaster.ru/item/57077266-kosmetika-ruchnoj-raboty-mylo-ruchnoj-raboty-buterbrod-s-kras",
+    "hint": "Три бутерброда обойдутся чуть дороже 1 800 ₽."
   },
   {
     "title": "Тапки-танки",
     "detail": "Пара домашних тапочек из овечьей шерсти. Размеры 35–47.",
     "price": 2900,
     "market": "livemaster.ru",
-    "url": "https://www.livemaster.ru/item/30232743-obuv-ruchnoj-raboty-tapki-tanki"
+    "url": "https://www.livemaster.ru/item/30232743-obuv-ruchnoj-raboty-tapki-tanki",
+    "hint": "Два танка можно купить за три тысячи. Ещё останется сдача."
   },
   {
     "title": "Сумка-рыба",
     "detail": "Сумка через плечо из натуральной кожи. Цвет выбирают при заказе.",
     "price": 12000,
     "market": "livemaster.ru",
-    "url": "https://www.livemaster.ru/item/56914980-sumki-sumochka-v-vide-ryby-naturalnaya-kozha"
+    "url": "https://www.livemaster.ru/item/56914980-sumki-sumochka-v-vide-ryby-naturalnaya-kozha",
+    "hint": "Четверым рыбакам придётся скинуться по три тысячи или чуть меньше."
   },
   {
     "title": "Свеча «Сыр»",
     "detail": "Кусочек маасдама из соевого воска, 100 г. Гипсовая тарелка в комплекте.",
     "price": 720,
     "market": "livemaster.ru",
-    "url": "https://www.livemaster.ru/item/54670954-suveniry-i-podarki-svecha-aromaticheskaya-syr"
+    "url": "https://www.livemaster.ru/item/54670954-suveniry-i-podarki-svecha-aromaticheskaya-syr",
+    "hint": "За три куска сыра двух тысяч мало. Ещё две сотни спасут чаепитие."
   },
   {
     "title": "Чашка с лягушкой",
     "detail": "Керамическая лягушка сидит на ручке. Объём чашки 170–180 мл.",
     "price": 2200,
     "market": "livemaster.ru",
-    "url": "https://www.livemaster.ru/item/53128368-posuda-kruzhka-ruchnoj-raboty-lyagushkoj-na-ruchke-chashka-s-"
+    "url": "https://www.livemaster.ru/item/53128368-posuda-kruzhka-ruchnoj-raboty-lyagushkoj-na-ruchke-chashka-s-",
+    "hint": "Если купить две, с пяти тысяч останется больше пятисот, но меньше тысячи."
   },
   {
     "title": "Шапка-осьминог",
     "detail": "Шапка для бани из шерсти с волокнами шёлка. Делают на заказ.",
     "price": 20000,
     "market": "livemaster.ru",
-    "url": "https://www.livemaster.ru/item/45480046-aksessuary-shapki-osminog"
+    "url": "https://www.livemaster.ru/item/45480046-aksessuary-shapki-osminog",
+    "hint": "Десять любителей пара заплатят за одну шапку около двух тысяч каждый."
   },
   {
     "title": "Брелок-пельмень",
     "detail": "Один пельмень из запекаемой полимерной глины. Размер 2,5–3,5 см.",
     "price": 370,
     "market": "livemaster.ru",
-    "url": "https://www.livemaster.ru/item/57141440-sumki-brelok-pelmeshek-pelmen"
+    "url": "https://www.livemaster.ru/item/57141440-sumki-brelok-pelmeshek-pelmen",
+    "hint": "На тысячу вы получите два пельменя. На третий денег не хватит."
   },
   {
     "title": "Кольцо «Яичница»",
     "detail": "Алюминий с латунной инкрустацией и ручной гравировкой.",
     "price": 2150,
     "market": "livemaster.ru",
-    "url": "https://www.livemaster.ru/item/57525026-ukrasheniya-yaichnitsa-koltso-s-inkrustatsiej-latunyu-iz-drag"
+    "url": "https://www.livemaster.ru/item/57525026-ukrasheniya-yaichnitsa-koltso-s-inkrustatsiej-latunyu-iz-drag",
+    "hint": "Две порции яичницы стоят больше четырёх тысяч, но меньше четырёх с половиной."
   },
   {
     "title": "Подставка для очков «Собачка»",
     "detail": "Мордочка связана крючком из акриловой пряжи. Размер 18 × 10 см.",
     "price": 450,
     "market": "livemaster.ru",
-    "url": "https://www.livemaster.ru/item/57262610-dlya-doma-i-interera-podstavka-dlya-ochkov-sobachka"
+    "url": "https://www.livemaster.ru/item/57262610-dlya-doma-i-interera-podstavka-dlya-ochkov-sobachka",
+    "hint": "Две собачки стоят меньше тысячи. На третью придётся добавить больше 300 ₽."
   },
   {
     "title": "Кашпо-башмак",
     "detail": "Один башмак из искусственного ротанга. Внутрь входит горшок на 5 л.",
     "price": 3600,
     "market": "livemaster.ru",
-    "url": "https://www.livemaster.ru/item/56786404-dacha-i-sad-kashpo-bashmak-lesnoj-velikan"
+    "url": "https://www.livemaster.ru/item/56786404-dacha-i-sad-kashpo-bashmak-lesnoj-velikan",
+    "hint": "Два таких башмака стоят чуть больше семи тысяч."
   },
   {
     "title": "Подушка-пицца",
     "detail": "Льняная подушка с потайной молнией и мягким наполнителем. Размер 43 × 43 см.",
     "price": 3800,
     "market": "livemaster.ru",
-    "url": "https://www.livemaster.ru/item/5369743-dlya-doma-i-interera-pitstsa-dekorativnaya-podushka-v-vide-pit"
+    "url": "https://www.livemaster.ru/item/5369743-dlya-doma-i-interera-pitstsa-dekorativnaya-podushka-v-vide-pit",
+    "hint": "За две пиццы сдача с восьми тысяч составит меньше пятисот рублей."
   },
   {
     "title": "Обезьяна для зубочисток",
     "detail": "Посеребрённая бронза, высота 11,3 см. Зубочистки вставляются в зонт.",
     "price": 45000,
     "market": "livemaster.ru",
-    "url": "https://www.livemaster.ru/item/56961164-vintazh-bronzovyj-derzhatel-dlya-zubochistok-angliya-19-v-652"
+    "url": "https://www.livemaster.ru/item/56961164-vintazh-bronzovyj-derzhatel-dlya-zubochistok-angliya-19-v-652",
+    "hint": "Скинуться придётся всем отделом. Десять человек заплатят по четыре-пять тысяч."
+  },
+  {
+    "title": "Барашек для туалетной бумаги",
+    "detail": "Вместо шерсти у этого барашка рулон. Держатель ставится без сверления.",
+    "price": 387,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/534769813/detail.aspx",
+    "hint": "Два барашка обойдутся дороже 700 ₽, но дешевле 800 ₽.",
+    "image": 0
+  },
+  {
+    "title": "Тапки-рыбы «Рыбаксы»",
+    "detail": "Пара оранжевых шлёпанцев в форме рыб.",
+    "price": 1363,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/59485509/detail.aspx",
+    "hint": "Если рыбы скинутся по 700 ₽, сдачи будет меньше 50 ₽.",
+    "image": 1
+  },
+  {
+    "title": "Убегающий будильник",
+    "detail": "Звонит, пищит и укатывается на двух колёсах. Придётся встать.",
+    "price": 1580,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/2608905426/detail.aspx",
+    "hint": "Будильник убежал с двумя тысячами. Сдача где-то между 400 и 500 ₽.",
+    "image": 2
+  },
+  {
+    "title": "Львиная грива для кота",
+    "detail": "Пушистая грива с парой ушей.",
+    "price": 240,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/2228692073/detail.aspx",
+    "hint": "За 500 ₽ можно посвятить в цари зверей двоих, но не троих.",
+    "image": 3
+  },
+  {
+    "title": "Ресницы для фар",
+    "detail": "Две накладные реснички для тех, кому машина ещё не подмигивала.",
+    "price": 310,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/236769779/detail.aspx",
+    "hint": "Если платить за каждый глаз отдельно, выйдет чуть больше 150 ₽.",
+    "image": 4
+  },
+  {
+    "title": "Болт с тайником для денег",
+    "detail": "Вместо конверта для подарка. Внутри помещается до пяти купюр.",
+    "price": 349,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/907602568/detail.aspx",
+    "hint": "На два болта хватит 700 ₽. На три не хватит даже тысячи.",
+    "image": 5
+  },
+  {
+    "title": "Автоматическая мешалка для супа",
+    "detail": "Устройство на трёх ножках берёт на себя дежурство у кастрюли.",
+    "price": 1631,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/1973387177/detail.aspx",
+    "hint": "Если скинуться втроём по 500 ₽, придётся добавить ещё от 100 до 200 ₽.",
+    "image": 6
+  },
+  {
+    "title": "Пельмень-антистресс",
+    "detail": "Один мягкий пельмень в игрушечной пароварке. Цвет наугад.",
+    "price": 230,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/1281922300/detail.aspx",
+    "hint": "Порция из четырёх штук укладывается в тысячу, из пяти уже нет.",
+    "image": 7
+  },
+  {
+    "title": "Подушка-хлеб с ножками",
+    "detail": "Улыбающаяся подушка в форме хлеба. От корочки до корочки 120 см.",
+    "price": 9586,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/1269187967/detail.aspx",
+    "hint": "Девяти тысяч мало. С десяти тысяч останется меньше 500 ₽.",
+    "image": 8
+  },
+  {
+    "title": "Медаль «Начальнику от коллектива»",
+    "detail": "Стальная медаль диаметром 7 см на ленте, в футляре.",
+    "price": 1420,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/1777598639/detail.aspx",
+    "hint": "Если в отделе десять человек, с каждого выйдет от 130 до 150 ₽.",
+    "image": 9
+  },
+  {
+    "title": "Садовые перчатки с когтями",
+    "detail": "Четыре пластиковых когтя на правой перчатке заменяют мини-грабли.",
+    "price": 186,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/939753331/detail.aspx",
+    "hint": "Если делить цену пары на четыре когтя, один стоит от 40 до 50 ₽.",
+    "image": 10
+  },
+  {
+    "title": "Плюшевый голубь",
+    "detail": "Подушка-антистресс Tallula длиной 25 см.",
+    "price": 493,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/253227173/detail.aspx",
+    "hint": "На тысячу можно собрать пару. На корм останется меньше сотни.",
+    "image": 11
+  },
+  {
+    "title": "Диско-шар в машину",
+    "detail": "Крошечная светомузыка на гибкой ножке. Питается от USB.",
+    "price": 518,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/2283525939/detail.aspx",
+    "hint": "Пятисотки чуть не хватит. Ещё полтинник спасёт дискотеку.",
+    "image": 12
+  },
+  {
+    "title": "Шоколадная пятитысячная",
+    "detail": "Съедобная копия купюры на 5 000 ₽ от «Шоко Руа».",
+    "price": 452,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/151399795/detail.aspx",
+    "hint": "За настоящую пятитысячную дадут ровно 11 шоколадных и немного сдачи.",
+    "image": 13
+  },
+  {
+    "title": "Банан для ключей",
+    "detail": "Жёлтая подставка для украшений и мелочей. Весит всего 50 граммов.",
+    "price": 284,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/1581023581/detail.aspx",
+    "hint": "Если взвесить этот банан, грамм обойдётся в 5–6 ₽.",
+    "image": 14
+  },
+  {
+    "title": "Очки для чтения лёжа",
+    "detail": "Призмы поворачивают изображение на 90 градусов.",
+    "price": 1444,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/1915007166/detail.aspx",
+    "hint": "На две пары хватит 3 000 ₽. Сдача меньше двух сотен.",
+    "image": 15
+  },
+  {
+    "title": "Зонт с поводком для собаки",
+    "detail": "Прозрачный купол укроет от дождя небольшую собаку. Хозяину нужен свой.",
+    "price": 967,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/1506266767/detail.aspx",
+    "hint": "С тысячи дадут сдачу, но даже полтинника не наберётся.",
+    "image": 16
+  },
+  {
+    "title": "Костюм джентльмена для питомца",
+    "detail": "Рубашка, галстук-бабочка и брючки для кошки или собаки.",
+    "price": 630,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/2435034259/detail.aspx",
+    "hint": "За 2 000 ₽ можно одеть троих. Сдачи чуть больше сотни.",
+    "image": 17
+  },
+  {
+    "title": "Кружка, которая мешает сама",
+    "detail": "Кружка на 380 мл сама перемешивает напиток. Ложка может взять выходной.",
+    "price": 616,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/574385554/detail.aspx",
+    "hint": "Трое скинулись по 200 ₽. Нужно добавить от 10 до 30 ₽ на всех.",
+    "image": 18
+  },
+  {
+    "title": "Мини-гольф для туалета",
+    "detail": "Коврик, клюшка, два мяча, лунка с флажком и табличка на дверь.",
+    "price": 1724,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/2473501150/detail.aspx",
+    "hint": "Поле дешевле двух тысяч. На сдачу даже трёх сотен не наберётся.",
+    "image": 19
+  },
+  {
+    "title": "Ночник для унитаза",
+    "detail": "Срабатывает от движения. В комплекте кабель USB для зарядки.",
+    "price": 726,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/241885652/detail.aspx",
+    "hint": "Если разделить цену на 365 ночей, за одну выйдет чуть меньше 2 ₽.",
+    "image": 20
+  },
+  {
+    "title": "Носки в виде суши",
+    "detail": "В коробке три пары носков, свёрнутых в роллы.",
+    "price": 1752,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/305939068/detail.aspx",
+    "hint": "Одна пара в среднем чуть дешевле 600 ₽, но дороже 550 ₽.",
+    "image": 21
+  },
+  {
+    "title": "Утка-авиатор в машину",
+    "detail": "Уточка в шлеме и очках. В комплекте цепочка и пропеллер.",
+    "price": 324,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/277028293/detail.aspx",
+    "hint": "Трёх сотен не хватает, а с 350 ₽ уже дадут сдачу.",
+    "image": 22
+  },
+  {
+    "title": "Надувной костюм сумоиста",
+    "detail": "Зелёный карнавальный костюм DAORUI.",
+    "price": 2641,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/1622452617/detail.aspx",
+    "hint": "Двоим борцам пяти тысяч не хватит. Ещё три сотни спасут турнир.",
+    "image": 23
+  },
+  {
+    "title": "Тапочки-швабра",
+    "detail": "Тапочки из микрофибры собирают пыль, пока вы ходите по квартире.",
+    "price": 348,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/259005110/detail.aspx",
+    "hint": "Одна нога обойдётся чуть дешевле 175 ₽. Платить надо за обе.",
+    "image": 24
+  },
+  {
+    "title": "Кричащая курица",
+    "detail": "Жёлтая игрушка-пищалка для собаки.",
+    "price": 234,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/1923153890/detail.aspx",
+    "hint": "На тысячу получится квартет. Пятый голос в бюджет не влезет.",
+    "image": 25
+  },
+  {
+    "title": "Пивная гантель",
+    "detail": "Стеклянная кружка в форме гантели. Рабочий объём для тренировки — 650 мл.",
+    "price": 894,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/1305279840/detail.aspx",
+    "hint": "Три подхода по 300 ₽ покрывают покупку почти без сдачи.",
+    "image": 26
+  },
+  {
+    "title": "Шоколадная вобла",
+    "detail": "Фигурная рыба из тёмного шоколада с 54 % какао.",
+    "price": 1303,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/2537585989/detail.aspx",
+    "hint": "За три рыбы сдача с 4 000 ₽ составит меньше сотни.",
+    "image": 27
+  },
+  {
+    "title": "Пылесос для клавиатуры",
+    "detail": "Мини-пылесос длиной 14 см. Работает от USB и охотится на крошки.",
+    "price": 492,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/356114519/detail.aspx",
+    "hint": "Одна пятисотка и горстка мелочи на сдачу.",
+    "image": 28
+  },
+  {
+    "title": "Светящаяся шапка-заяц",
+    "detail": "Уши двигаются, а в темноте включается подсветка.",
+    "price": 709,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/2631349348/detail.aspx",
+    "hint": "Каждое ухо со своей половиной шапки тянет чуть больше чем на 350 ₽.",
+    "image": 29
+  },
+  {
+    "title": "Мини-спойлер на багажник",
+    "detail": "Маленькое чёрное крыло для очень серьёзного тюнинга.",
+    "price": 269,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/1379408135/detail.aspx",
+    "hint": "Четыре таких крыла стоят больше тысячи, но меньше 1 200 ₽.",
+    "image": 30
+  },
+  {
+    "title": "Тренажёр для пальцев",
+    "detail": "Кистевой эспандер LABSMART с сопротивлением 3 кг.",
+    "price": 255,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/57519388/detail.aspx",
+    "hint": "Пятеро пальцев вносят по полсотни. Чуть-чуть не хватает.",
+    "image": 31
+  },
+  {
+    "title": "Кот для смартфона",
+    "detail": "Спящий кот придерживает телефон хвостом. Высота подставки 9,3 см.",
+    "price": 1874,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/2578246076/detail.aspx",
+    "hint": "Если взять двух котов, сдача с четырёх тысяч будет меньше трёхсот рублей.",
+    "image": 32
+  },
+  {
+    "title": "Плед-лаваш",
+    "detail": "Круглый плед диаметром 180 см.",
+    "price": 1507,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/2475532260/detail.aspx",
+    "hint": "Два лаваша обойдутся чуть дороже трёх тысяч. Сотни сверху хватит.",
+    "image": 33
+  },
+  {
+    "title": "Четыре чесалки для спины",
+    "detail": "Раздвижные ручки. На концах медвежья лапа, птичья лапа, костлявая кисть и грабли.",
+    "price": 850,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/2327293156/detail.aspx",
+    "hint": "Если четверо поделят набор поровну, каждый заплатит от 200 до 225 ₽.",
+    "image": 34
+  },
+  {
+    "title": "Маска лошади",
+    "detail": "Карнавальная голова коня из натурального латекса.",
+    "price": 2687,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/2546314374/detail.aspx",
+    "hint": "Чтобы собрать тройку, восьми тысяч не хватит. Ещё сотни достаточно.",
+    "image": 35
+  },
+  {
+    "title": "Форма для отливки бегемота",
+    "detail": "Силиконовая форма для тех, кому срочно нужно отлить из гипса кашпо-бегемота.",
+    "price": 953,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/1871977244/detail.aspx",
+    "hint": "За два бегемота с двух тысяч останется меньше сотни.",
+    "image": 36
+  },
+  {
+    "title": "Шоколадный набор инструментов",
+    "detail": "Молоток, ключ, гайки и болты из шоколада в подарочной коробке.",
+    "price": 794,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/499937473/detail.aspx",
+    "hint": "На пять наборов хватит 4 000 ₽. Сдачи меньше полтинника.",
+    "image": 37
+  },
+  {
+    "title": "Гамак для ног",
+    "detail": "Подвесная подставка для ног. Можно взять в самолёт или повесить под столом.",
+    "price": 487,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/143938607/detail.aspx",
+    "hint": "Каждая нога отдыхает чуть дешевле, чем за 250 ₽.",
+    "image": 38
+  },
+  {
+    "title": "Автоматическая копилка «Кот»",
+    "detail": "Зелёная копилка в форме коробки с кошачьей мордочкой.",
+    "price": 975,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/2620716096/detail.aspx",
+    "hint": "Сдачу с тысячи можно сразу скормить копилке. Это от 20 до 50 ₽.",
+    "image": 39
+  },
+  {
+    "title": "Плед-пижама в виде акулы",
+    "detail": "Плед с плавниками и хвостом. Можно залезть в него целиком.",
+    "price": 2818,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/2348856287/detail.aspx",
+    "hint": "На двух акул хватит шести тысяч. Сдача меньше четырёхсот рублей.",
+    "image": 40
+  },
+  {
+    "title": "Галстук с рыбами",
+    "detail": "Бежевый галстук DNG с целым косяком рыб.",
+    "price": 456,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/267741174/detail.aspx",
+    "hint": "Если взять два, от тысячи останется больше 50 ₽ и меньше 100 ₽.",
+    "image": 41
+  },
+  {
+    "title": "Обнимающиеся солонка и перечница",
+    "detail": "Чёрный и белый фарфоровые человечки. В комплекте двое.",
+    "price": 1091,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/1635875929/detail.aspx",
+    "hint": "Если поделить чек поровну, каждый из пары обойдётся чуть дешевле 550 ₽.",
+    "image": 42
+  },
+  {
+    "title": "Мармеладная яичница",
+    "detail": "Жевательный мармелад в форме глазуньи, пачка 65 г.",
+    "price": 832,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/2224575696/detail.aspx",
+    "hint": "Если на завтрак взять три пачки, от 2 500 ₽ останется меньше полтинника.",
+    "image": 43
+  },
+  {
+    "title": "Праздничная такса на унитаз",
+    "detail": "Новогодняя наклейка на крышку, бачок или плитку. Размер 18,2 × 19 см.",
+    "price": 270,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/2547103461/detail.aspx",
+    "hint": "На тысячу можно купить трёх такс. Четвёртой придётся подождать.",
+    "image": 44
+  },
+  {
+    "title": "Плюшевые тапки-акулы",
+    "detail": "Сине-белые домашние тапочки Zolla с зубастыми пастями.",
+    "price": 907,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/1143554220/detail.aspx",
+    "hint": "За каждую акулу выходит чуть больше 450 ₽, но меньше 475 ₽.",
+    "image": 45
+  },
+  {
+    "title": "Гусь, который светится",
+    "detail": "Силиконовый ночник на аккумуляторе. Включается лёгким похлопыванием.",
+    "price": 1800,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/2404862264/detail.aspx",
+    "hint": "В копилке пять взносов по 350 ₽. Ещё сотня, и можно брать гуся.",
+    "image": 46
+  },
+  {
+    "title": "Консервированные носки",
+    "detail": "Чёрные носки размера 41–45 в подарочной банке к 23 февраля.",
+    "price": 353,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/60029633/detail.aspx",
+    "hint": "На три банки тысячи мало. Ещё полтинника тоже мало, а сотни хватит.",
+    "image": 47
+  },
+  {
+    "title": "Гигантская кнопка Enter",
+    "detail": "Отдельная мягкая клавиша для снятия стресса. Подключается по USB.",
+    "price": 1242,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/455732472/detail.aspx",
+    "hint": "Два отдела скинулись по 600 ₽. Ещё полтинник, и клавиша ваша.",
+    "image": 48
+  },
+  {
+    "title": "Танцующая рыба",
+    "detail": "Интерактивная игрушка для кошек и собак.",
+    "price": 3800,
+    "market": "Wildberries",
+    "url": "https://www.wildberries.ru/catalog/2478858804/detail.aspx",
+    "hint": "Если скинутся четыре кота, каждому обойдётся дороже 900 ₽, но дешевле тысячи.",
+    "image": 49
   }
 ]

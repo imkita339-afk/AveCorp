@@ -12,6 +12,10 @@ pub struct Product {
     price: u32,
     market: String,
     url: String,
+    #[serde(default)]
+    hint: String,
+    #[serde(default)]
+    image: Option<usize>,
 }
 
 pub static PRODUCTS: LazyLock<Vec<Product>> = LazyLock::new(|| {
@@ -130,6 +134,12 @@ impl Session {
 }
 
 fn valid_link(url: &str) -> bool {
+    if let Some(id) = url
+        .strip_prefix("https://www.wildberries.ru/catalog/")
+        .and_then(|s| s.strip_suffix("/detail.aspx"))
+    {
+        return (3..=12).contains(&id.len()) && id.bytes().all(|c| c.is_ascii_digit());
+    }
     url.strip_prefix("https://www.livemaster.ru/item/")
         .is_some_and(|slug| {
             slug.as_bytes().first().is_some_and(u8::is_ascii_digit)
@@ -335,6 +345,25 @@ mod tests {
         std::fs::remove_dir(dir).unwrap();
     }
 
+    #[test]
+    fn wb_images_hints_and_links_are_complete() {
+        use std::collections::HashSet;
+        let mut links = HashSet::new();
+        let mut images = HashSet::new();
+        for p in PRODUCTS.iter() {
+            assert!(links.insert(&p.url));
+            assert!(!p.hint.is_empty() && p.price > 0);
+            if p.market == "Wildberries" {
+                let i = p.image.expect("Товар без фотографии");
+                assert!(images.insert(i));
+                let data = crate::goods::FILES[i];
+                assert!(data.starts_with(b"RIFF") && data.get(8..12) == Some(b"WEBP"));
+                assert!(p.url.starts_with("https://www.wildberries.ru/catalog/"));
+            }
+        }
+        assert_eq!(images.len(), 50);
+        assert_eq!(images.len(), crate::goods::FILES.len());
+    }
     #[test]
     fn only_catalog_https_links_are_eligible() {
         assert!(!PRODUCTS.is_empty());

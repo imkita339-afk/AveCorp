@@ -1,8 +1,10 @@
 #![windows_subsystem = "windows"]
 mod deck;
 mod game;
+mod goods;
 mod hands;
 mod price;
+mod projector;
 mod state;
 mod update;
 
@@ -33,6 +35,22 @@ type Reply = Result<Value, String>;
 #[serde(tag = "cmd", rename_all = "camelCase")]
 enum Command {
     Init,
+    Projector {
+        enabled: bool,
+    },
+    StageFull,
+    Present {
+        data: Value,
+    },
+    Room {
+        context: hands::Context,
+    },
+    Collect {
+        close: bool,
+    },
+    ChooseLot {
+        index: usize,
+    },
     Roster {
         names: Vec<String>,
     },
@@ -98,7 +116,6 @@ struct Request {
 }
 enum Msg {
     Action(Request),
-    Raised(String),
     Finish(u64, Reply, bool),
 }
 
@@ -186,6 +203,12 @@ impl App {
                 values,
                 reveal,
             } => next.submit_bids(index, values, reveal)?,
+            ChooseLot { index } => {
+                if next.scene != "price" || index >= price::PRODUCTS.len() || index == next.lot {
+                    return Err("Выберите другой товар.".into());
+                }
+                next.clear_lot(index);
+            }
             NextLot { index } => next.advance_lot(index, false)?,
             SkipLot { index } => next.advance_lot(index, true)?,
             Source { index } => {
@@ -247,6 +270,11 @@ fn asset(path: &str, gallery: &Gallery) -> Response<Cow<'static, [u8]>> {
     }
     let bytes: Cow<'static, [u8]> = match path {
         "/" | "/index.html" => embed!("index.html"),
+        "/stage.html" => embed!("stage.html"),
+        "/stage.js" => embed!("stage.js"),
+        "/stage.css" => embed!("stage.css"),
+        "/show.js" => embed!("show.js"),
+        "/show.css" => embed!("show.css"),
         "/app.js" => embed!("app.js"),
         "/deck.js" => embed!("deck.js"),
         "/deck.css" => embed!("deck.css"),
@@ -278,6 +306,18 @@ fn asset(path: &str, gallery: &Gallery) -> Response<Cow<'static, [u8]>> {
         "/fonts/unbounded-cyrillic.woff2" => embed!("fonts/unbounded-cyrillic.woff2"),
         "/fonts/unbounded-latin.woff2" => embed!("fonts/unbounded-latin.woff2"),
         other => {
+            if let Some(id) = other
+                .strip_prefix("/products/")
+                .and_then(|f| f.strip_suffix(".webp"))
+                .and_then(|s| s.parse::<usize>().ok())
+                && let Some(data) = goods::FILES.get(id)
+            {
+                return Response::builder()
+                    .header("Content-Type", "image/webp")
+                    .header("Cache-Control", "private, max-age=3600")
+                    .body(Cow::Borrowed(*data))
+                    .unwrap();
+            }
             let pics = gallery.read().unwrap();
             let pic = other
                 .strip_prefix("/portrait/")
@@ -357,21 +397,19 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         .with_devtools(false)
         .with_url("ave://localhost/")
         .build(&window)?;
-    let mut hands = None;
-    let active_names = Arc::new(RwLock::new(Vec::<String>::new()));
-    let refresh_names = |app: &App, names: &RwLock<Vec<String>>| {
-        *names.write().unwrap() = app
-            .session
+    let mut hands: Option<hands::Hands> = None;
+    let active_names = |app: &App| {
+        app.session
             .game
             .players
             .iter()
             .filter(|p| p.active)
-            .map(|p| p.name.to_lowercase())
-            .collect();
+            .map(|p| p.name.clone())
+            .collect::<Vec<_>>()
     };
-    refresh_names(&app, &active_names);
+    let mut screen: Option<projector::Projector> = None;
     let mut updating = false;
-    events.run(move |event, _, control| {
+    events.run(move |event, target, control| {
         *control = ControlFlow::Wait;
         let send = |id: u64, result: Reply| {
             let v = match result {
@@ -383,8 +421,17 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         match event {
             Event::WindowEvent {
                 event: WindowEvent::CloseRequested,
+                window_id,
                 ..
-            } => *control = ControlFlow::Exit,
+            } if window_id == window.id() => *control = ControlFlow::Exit,
+            Event::WindowEvent {
+                event: WindowEvent::CloseRequested,
+                window_id,
+                ..
+            } if screen.as_ref().is_some_and(|p| p.id() == window_id) => {
+                screen = None;
+                let _ = web.evaluate_script("window.stageClosed?.()");
+            }
             Event::UserEvent(Msg::Action(Request { id, command })) => {
                 let out = match command {
                     Command::Full => {
@@ -411,34 +458,73 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                         return;
                     }
                     Command::Check | Command::Install => Err("Проверка уже идёт.".into()),
-                    Command::Phone { enabled } => {
-                        if enabled {
-                            let proxy = proxy.clone();
-                            let active_names = active_names.clone();
-                            hands::Hands::start(move |s| {
-                                active_names.read().unwrap().contains(&s.to_lowercase())
-                                    && proxy.send_event(Msg::Raised(s)).is_ok()
+                    Command::Projector { enabled } => {
+                        if !enabled {
+                            screen = None;
+                            Ok(json!(false))
+                        } else if screen.is_some() {
+                            Ok(json!(true))
+                        } else {
+                            projector::Projector::open(
+                                target,
+                                &window,
+                                &mut ctx,
+                                app.gallery.clone(),
+                            )
+                            .map(|p| {
+                                screen = Some(p);
+                                json!(true)
                             })
-                            .map(|h| {
+                        }
+                    }
+                    Command::StageFull => {
+                        if let Some(p) = &screen {
+                            p.toggle_fullscreen()
+                        }
+                        Ok(Value::Null)
+                    }
+                    Command::Present { data } => {
+                        if let Some(p) = &screen {
+                            p.present(&data)
+                        }
+                        Ok(Value::Null)
+                    }
+                    Command::Room { context } => {
+                        if let Some(h) = &hands {
+                            h.update(context)
+                        }
+                        Ok(Value::Null)
+                    }
+                    Command::Collect { close } => Ok(hands
+                        .as_ref()
+                        .map(|h| h.collect(close))
+                        .unwrap_or(Value::Null)),
+                    Command::Phone { enabled } => {
+                        if !enabled {
+                            hands = None;
+                            Ok(Value::Null)
+                        } else {
+                            hands::Hands::start().map(|h| {
+                                h.roster(active_names(&app));
                                 let v = json!({"url":h.url,"qr":h.qr});
                                 hands = Some(h);
                                 v
                             })
-                        } else {
-                            hands = None;
-                            Ok(Value::Null)
                         }
                     }
                     cmd => {
+                        let roster = matches!(
+                            cmd,
+                            Command::Roster { .. } | Command::Toggle { .. } | Command::Reset
+                        );
                         let r = app.act(cmd);
-                        refresh_names(&app, &active_names);
+                        if roster && let Some(h) = &hands {
+                            h.roster(active_names(&app));
+                        }
                         r
                     }
                 };
                 send(id, out);
-            }
-            Event::UserEvent(Msg::Raised(name)) if hands.is_some() => {
-                let _ = web.evaluate_script(&format!("window.raised({})", json!(name)));
             }
             Event::UserEvent(Msg::Finish(id, result, install)) => {
                 updating = false;

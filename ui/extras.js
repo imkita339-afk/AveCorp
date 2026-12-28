@@ -93,12 +93,13 @@ const extra = (() => {
       <div class="bidList">${roster.map((pl, k) => `<label class="bidRow"><span>${esc(pl.name)}</span><input aria-label="Цена · ${esc(pl.name)}" data-bid="${k}" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="—" value="${Object.hasOwn(S.bids, pl.name) ? S.bids[pl.name] : ''}"><b>₽</b></label>`).join('')}</div>`;
     }
     main.innerHTML = `<div class="marketScene">
-      <figure><div class="goods" role="img" aria-label="${esc(p.title)}" style="background-image:url(/art/goods${1 + Math.floor(i / 4)}.webp);background-position:${pos}"></div>
-        <figcaption>Иллюстрация товара · ${esc(p.market)}</figcaption></figure>
-      <section><h2>${esc(p.title)}</h2><p>${esc(p.detail)}</p>${body}</section></div>`;
+      <figure>${p.image != null ? `<img class="goods wbPhoto" alt="${esc(p.title)}" src="/products/${p.image}.webp">` : `<div class="goods" role="img" aria-label="${esc(p.title)}" style="background-image:url(/art/goods${1 + Math.floor(i / 4)}.webp);background-position:${pos}"></div>`}
+        <figcaption>${p.image != null ? 'Фото из карточки' : 'Иллюстрация товара'} · ${esc(p.market)}${p.image == null ? b('wildberries', 'К Wildberries', 'arrow', 'flat wbStart reverse') : ''}</figcaption></figure>
+      <section><h2>${esc(p.title)}</h2><p>${esc(p.detail)}</p>${!done ? `<p id="lotHint" ${live.hint() === i ? '' : 'hidden'}>${esc(p.hint)}</p>` : ''}${body}</section></div>`;
     foot.innerHTML =
       row(
-        `<strong>Товар ${pad(i + 1)} / ${pad(S.products.length)}</strong>` +
+        b('lots', `Товар ${pad(i + 1)} / ${pad(S.products.length)}`, 'tag', 'flat') +
+          (!done && p.hint ? b('hint', live.hint() === i ? 'Скрыть' : 'Подсказка', 'eye', 'flat') : '') +
           (done ? b('source', 'Открыть товар', 'ext', 'flat') : b('skip', 'Пропустить', 'arrow', 'flat')),
       ) +
       (done
@@ -109,10 +110,7 @@ const extra = (() => {
             'primary reverse',
           )
         : total
-          ? row(
-              '<small>Ближе всех к цене — плюс балл</small>' +
-                b('settle', 'Открыть цену', 'eye', 'primary', disabled(!bids.length)),
-            )
+          ? row(b('settle', 'Открыть цену', 'eye', 'primary', disabled(!bids.length)))
           : '');
   }
   function readBids() {
@@ -160,7 +158,13 @@ const extra = (() => {
       );
       return;
     }
-    await set('bids', { index: S.lot, values, reveal: true });
+    await live.collect(true);
+    try {
+      await set('bids', { index: S.lot, values: readBids(), reveal: true });
+    } catch (err) {
+      live.resume();
+      throw err;
+    }
     closePanel();
     render();
     confetti(165);
@@ -530,6 +534,8 @@ const extra = (() => {
     if (document.hidden) pause();
   });
   return {
+    word: () => word,
+    mood: () => mood,
     render: renderExtra,
     reset,
     beforeGo,

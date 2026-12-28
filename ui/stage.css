@@ -1,0 +1,283 @@
+body {
+  background: #100c1b;
+}
+#stage {
+  height: 100dvh;
+  width: 100vw;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 8vh;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 18% 44%, #291a42, transparent 58%), #120e20;
+}
+#stage.pitchStage {
+  background: #0b0910;
+}
+.scene {
+  height: 100%;
+  width: 100%;
+  padding: 5vh 5vw;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5vw;
+  min-width: 0;
+  min-height: 0;
+}
+.scene section {
+  min-width: 0;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3vh;
+  min-height: 0;
+  overflow-wrap: anywhere;
+}
+.strip {
+  width: 90vw;
+  border-top: 1px solid var(--line);
+  display: flex;
+  gap: 3vw;
+  align-items: center;
+  justify-content: space-between;
+  height: 100%;
+  font-size: min(2vw, 3.8vh);
+  font-weight: 770;
+  color: var(--mute);
+}
+.strip > span {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.strip > strong {
+  color: var(--lime);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+h1 {
+  font-size: min(11vw, 16vh);
+}
+h2 {
+  font-size: min(5.2vw, 8.5vh);
+  line-height: 1.13;
+}
+h3 {
+  font-size: min(3.2vw, 5.4vh);
+  line-height: 1.24;
+  color: var(--lime);
+  text-wrap: balance;
+}
+.scene p {
+  font-size: min(2.6vw, 4.35vh);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.scene .coverArt {
+  width: min(54vw, 88vh);
+  right: 1vw;
+  top: 46%;
+}
+.scene .item,
+.scene .actor {
+  width: min(39vw, 66vh);
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2vh;
+}
+.item small {
+  font-size: min(1.7vw, 2.7vh);
+}
+.priceStage section {
+  flex: 1;
+}
+.scene .product {
+  display: block;
+  width: 100%;
+  height: min(75vh, 52vw);
+  object-fit: contain;
+}
+.scene .atlas {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 1.8vw;
+  background-size: 200% 200%;
+}
+.priceStage h2 {
+  font-size: min(4vw, 6.6vh);
+}
+.priceStage p {
+  font-size: min(2.3vw, 3.9vh);
+}
+.priceStage h3 {
+  font-size: min(2.6vw, 4.25vh);
+}
+.priceStage h3.price {
+  font-size: min(6.6vw, 11vh);
+}
+.winners {
+  max-height: 16vh;
+  overflow: hidden;
+  font-size: min(2.3vw, 3.9vh);
+  font-weight: 770;
+  color: #ffdc91;
+}
+.scene .join {
+  width: min(43vw, 74vh);
+  height: min(43vw, 74vh);
+  border-radius: 1.7vw;
+  background: white;
+  overflow: hidden;
+  flex: none;
+}
+.join svg {
+  width: 100%;
+  height: 100%;
+  stroke: none;
+  fill: black;
+}
+.scene .portrait {
+  width: min(46vw, 73vh);
+  height: 80vh;
+  object-fit: contain;
+  flex: none;
+}
+.photoStage section {
+  flex: 1;
+}
+.photoStage .answerText {
+  font-size: min(4.1vw, 7.6vh);
+}
+#stage .screen {
+  height: min(92vh, 56.25vw);
+  width: min(100vw, 163.555vh);
+  aspect-ratio: 16/9;
+}
+.scene .centered {
+  width: 95%;
+  margin: auto;
+  text-align: center;
+  align-items: center;
+}
+.centered p {
+  max-width: 45ch;
+}
+.tabooStage .scene > section {
+  width: 47%;
+  text-align: left;
+}
+.micro {
+  height: 44vh;
+  width: 100%;
+  object-fit: contain;
+  mask-image: radial-gradient(circle 22vh, #000 64%, #000c 80%, transparent 100%);
+}
+.tabooStage h2 {
+  color: var(--lime);
+  font-size: min(5.35vw, 9vh);
+}
+.tabooStage h3 {
+  color: #ffa8d2;
+}
+ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+li {
+  display: flex;
+  align-items: center;
+  min-height: 9vh;
+  border-bottom: 1px solid var(--line);
+  font-size: min(2.6vw, 4.6vh);
+  line-height: 1.2;
+  font-weight: 780;
+  overflow-wrap: anywhere;
+  padding-block: 0.5vh;
+}
+li.breach {
+  color: #ff95ba;
+  text-decoration: line-through;
+}
+.scene .actor {
+  width: min(34vw, 55vh);
+}
+.faceStage {
+  width: 100%;
+  aspect-ratio: 1;
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  border-radius: 1.8vw;
+}
+.actor h3 {
+  width: 100%;
+  font-size: min(2.15vw, 3.8vh);
+  height: 3.85em;
+  text-align: center;
+  display: grid;
+  align-content: center;
+  flex: none;
+}
+.bar {
+  width: 100%;
+  height: 0.65vh;
+  background: #ffffff25;
+  overflow: hidden;
+  border-radius: 1vh;
+}
+.bar span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  background: var(--lime);
+}
+.lines {
+  flex: 1;
+  align-self: stretch;
+}
+.lines h2 {
+  font-size: min(3.1vw, 5.45vh);
+}
+.scene .lines p {
+  min-height: 0;
+  overflow: hidden;
+  line-height: 1.42;
+  font-size: min(2.19vw, 4vh);
+  color: var(--ink);
+  font-weight: 590;
+  text-wrap: wrap;
+}
+.scene .leaders {
+  width: min(80vw, 132vh);
+  margin: auto;
+  gap: 1vh;
+}
+.leaders h2 {
+  margin-bottom: 2vh;
+}
+.leaders > div {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 3em 1fr auto;
+  border-top: 1px solid var(--line);
+  font-size: min(3vw, 5vh);
+  padding: 0.9vh 0;
+}
+.leaders small {
+  font-size: 0.7em;
+}
+.leaders span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.leaders strong,
+.leaders > div:nth-child(2) {
+  color: var(--lime);
+}
