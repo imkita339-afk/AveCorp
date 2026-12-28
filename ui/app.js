@@ -38,6 +38,11 @@ const icons = {
   clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5l3 2',
   photo: 'M3 3h18v18H3zM3 18l6-6 4 4 3-3 5 5M16 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0Z',
 
+  mic: 'M8 6a4 4 0 0 1 8 0v5a4 4 0 1 1-8 0ZM5 10v1a7 7 0 1 0 14 0v-1m-7 8v4m-4 0h8',
+  tag: 'M3 4v7l10 10 8-8L11 3H4ZM9 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0Z',
+  smile: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM8 14q4 6 8 0M9 8v1m6-1v1',
+  ext: 'M14 4h6v6m0-6-10 10M9 4H4v16h16v-5',
+  slides: 'M3 4h18v13H3zM12 17v4M8 21h8M7 13v-2m5 2V8m5 5V6',
   desk: 'M3 4h18v13H3zM8 21h8m-4-4v4',
 };
 const ic = (name) => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[name]}"/></svg>`;
@@ -98,7 +103,7 @@ function report(err) {
   else toast(err.message || String(err));
 }
 window.raised = (n) => {
-  if (!phone) return;
+  if (!phone || mode() === 'price') return;
   const p = active().find((p) => p.name.toLowerCase() === n.toLowerCase().trim());
   if (!p) return;
   if (!raisedNames.includes(p.name)) {
@@ -119,6 +124,9 @@ function drawHeader() {
     photo: 'Угадай коллегу',
 
     pitch: 'Презентация вслепую',
+    price: 'Угадай цену',
+    taboo: 'Запрещённое слово',
+    mood: 'Чужие эмоции',
     scores: 'Итоги',
     pause: 'Антракт',
   };
@@ -127,19 +135,22 @@ function drawHeader() {
       ? `<div class="brand">${ic('spark')}AveCorp</div>`
       : b('home', 'Меню', 'back', 'flat') + `<div class="crumb">${title[mode()] || ''}</div>`) +
     `<nav>${b('guests', active().length ? plural(active().length, 'участник', 'участника', 'участников') : 'Добавить участников', 'people', 'flat')}
-    ${b('scores', 'Счёт', 'trophy', 'flat')}${ib('phone', 'Подключить телефоны', 'qr', phone ? 'lit' : '')}
+    ${b('scores', 'Счёт', 'trophy', 'flat')}${mode() === 'price' ? '' : ib('phone', 'Подключить телефоны', 'qr', phone ? 'lit' : '')}
     ${ib('settings', 'Настройки', 'gear', update ? 'available' : '')}${ib('full', 'Во весь экран · F11', full ? 'shrink' : 'full')}</nav>`;
 }
 const want = () => b('pick', 'Хочу ответить<span class="badge"></span>', 'hand', 'hand');
 const dice = () => b('draw', inPitch() ? 'Выбрать четверых' : 'Выбрать игрока', 'shuffle', 'draw');
 function home() {
-  const row = (id, i, label, info) =>
-    `<button class="menuRow" data-a="${id}"><small>${i}</small><strong>${label}</strong><span>${info}</span>${ic('arrow')}</button>`;
-  main.innerHTML = `<div class="coverArt"></div><div class="program">
+  const row = (id, icon, label, info) =>
+    `<button class="menuRow" data-a="${id}"><i>${ic(icon)}</i><strong>${label}</strong><span>${info}</span>${ic('arrow')}</button>`;
+  main.innerHTML = `<div class="coverArt"><div class="shimmer">${ic('spark').repeat(3)}</div></div><div class="program">
     <h1>После <em>смены</em></h1>
     <div class="menu">
-      ${row('photo', '01', 'Угадай коллегу', S.photos.length ? plural(S.photos.length, 'портрет', 'портрета', 'портретов') : 'Загрузить фото')}
-      ${row('pitch', '02', 'Презентация вслепую', plural(S.topics.length, 'тема', 'темы', 'тем'))}
+      ${row('photo', 'photo', 'Угадай коллегу', S.photos.length ? plural(S.photos.length, 'портрет', 'портрета', 'портретов') : 'Загрузить фото')}
+      ${row('pitch', 'slides', 'Презентация вслепую', plural(S.topics.length, 'тема', 'темы', 'тем'))}
+      ${row('price', 'tag', 'Угадай цену', plural(S.products.length, 'товар', 'товара', 'товаров'))}
+      ${row('taboo', 'mic', 'Запрещённое слово', '5 запретов')}
+      ${row('mood', 'smile', 'Чужие эмоции', '8 эмоций')}
     </div></div>`;
   foot.innerHTML =
     (names().length
@@ -238,6 +249,7 @@ function render() {
   if (mode() === 'home') home();
   if (mode() === 'photo') portraits();
   if (mode() === 'pitch') pitch();
+  extra.render();
   if (mode() === 'scores') scores();
   if (mode() === 'pause') {
     main.innerHTML = `<div class="coverArt"></div><div class="program"><h1>Пере<em>рыв</em></h1><p>Встречаемся здесь через несколько минут.</p></div>`;
@@ -253,6 +265,7 @@ function closePanel() {
   panel.close();
 }
 function openPanel(id, title, content, actions = '') {
+  extra.pause();
   overlay = id;
   panel.innerHTML = `<div class="modalHead"><h2 id="modalTitle">${title}</h2>${ib('close', 'Закрыть', 'close')}</div>
     <div class="modalBody">${content}</div><div id="error" role="alert"></div>${actions ? `<div class="actions">${actions}</div>` : ''}`;
@@ -353,7 +366,13 @@ function answers() {
 function drawScreen() {
   openPanel(
     'draw',
-    capacity() === 1 ? 'Отвечает' : 'На сцену выходят',
+    mode() === 'taboo'
+      ? 'Объясняет'
+      : mode() === 'mood'
+        ? 'Читает'
+        : capacity() === 1
+          ? 'Отвечает'
+          : 'На сцену выходят',
     `<div class="drawn">${names()
       .map((n) => `<strong>${esc(n)}</strong>`)
       .join('')}</div>`,
@@ -409,6 +428,7 @@ function clockTick() {
 }
 setInterval(clockTick, 200);
 async function go(scene) {
+  await extra.beforeGo(scene);
   await set('open', { scene });
   closePanel();
   revealed = false;
@@ -462,10 +482,14 @@ async function action(a, el) {
   const rank = $('.ranking'),
     top = rank?.scrollTop;
   try {
+    await extra.flush();
     switch (a) {
       case 'home':
       case 'photo':
       case 'pitch':
+      case 'price':
+      case 'taboo':
+      case 'mood':
       case 'scores':
         await go(a);
         break;
@@ -483,6 +507,7 @@ async function action(a, el) {
         drawHeader();
         break;
       case 'guests':
+        await extra.saveBids();
         guests();
         break;
       case 'saveGuests': {
@@ -607,6 +632,7 @@ async function action(a, el) {
         clockTick();
         break;
       case 'settings':
+        await extra.saveBids();
         settings();
         break;
       case 'fx':
@@ -664,11 +690,15 @@ async function action(a, el) {
         break;
       case 'doReset':
         await set('reset');
+        extra.reset();
         raisedNames = [];
         revealed = false;
         clearTimer();
         closePanel();
         render();
+        break;
+      default:
+        await extra.action(a, el);
         break;
       case 'celebrate':
         confetti(260);
@@ -699,6 +729,14 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (panel.open) return;
+  if (e.target.matches?.('input,textarea,select')) {
+    if (e.key === 'Escape') {
+      e.target.blur();
+      e.preventDefault();
+    }
+    return;
+  }
+  if (extra.keyboard(e)) return;
   let cmd = {
     ArrowRight: 'next',
     ArrowLeft: 'prev',

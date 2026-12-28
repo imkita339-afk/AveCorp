@@ -11,6 +11,10 @@ type Answers = BTreeMap<String, String>;
 #[serde(default)]
 pub struct Session {
     pub game: Game,
+    pub lot: usize,
+    pub bids: BTreeMap<String, u32>,
+    pub winners: Vec<String>,
+    pub settled: bool,
     pub photo: usize,
     pub theme: usize,
     pub length: usize,
@@ -27,6 +31,10 @@ impl Default for Session {
     fn default() -> Self {
         Self {
             game: Game::default(),
+            lot: 0,
+            bids: BTreeMap::new(),
+            winners: Vec::new(),
+            settled: false,
             photo: 0,
             theme: 0,
             length: 8,
@@ -93,7 +101,10 @@ pub fn catalog(folder: &Path) -> Vec<Portrait> {
 
 impl Session {
     pub fn valid_scene(scene: &str) -> bool {
-        matches!(scene, "home" | "photo" | "pitch" | "scores" | "pause")
+        matches!(
+            scene,
+            "home" | "photo" | "pitch" | "scores" | "pause" | "price" | "taboo" | "mood"
+        )
     }
 
     pub fn new_round(&mut self, theme: usize, length: usize, mix: bool) -> Result<(), String> {
@@ -107,6 +118,7 @@ impl Session {
     }
 
     fn restore(mut self) -> Self {
+        self.sync_bids();
         if !Self::valid_scene(&self.scene) {
             self.scene = "home".into();
             self.game.clear_selection();
@@ -141,9 +153,16 @@ impl Session {
                 &file,
                 dir.join(format!("unreadable-{}.json", rand::random::<u64>())),
             );
-            // Ошибка типа в настройках презентации не должна стоить команде очков.
+            // Повреждение настроек одного конкурса не должно стоить команде очков.
             if let Ok(serde_json::Value::Object(mut saved)) = serde_json::from_slice(&bytes) {
                 for key in ["theme", "length", "mix", "deck", "slide", "scene"] {
+                    saved.remove(key);
+                }
+                if let Ok(mut data) = serde_json::from_value::<Self>(saved.clone().into()) {
+                    data.game.clear_selection();
+                    return data.restore();
+                }
+                for key in ["lot", "bids", "winners", "settled"] {
                     saved.remove(key);
                 }
                 if let Ok(mut data) = serde_json::from_value::<Self>(saved.into()) {
@@ -174,6 +193,7 @@ impl Session {
 
     pub fn restart(&mut self) {
         self.game.reset();
+        self.clear_lot(0);
         self.photo = 0;
         self.restart_deck();
         self.scene = "home".into();
@@ -198,6 +218,9 @@ mod tests {
         assert_eq!(s.game.players[0].score, 2);
         assert_eq!(s.answers["portrait-1"], "ответ");
         assert_eq!(s.photo, 5);
+        assert_eq!(s.lot, 0);
+        assert!(!s.settled);
+        assert!(s.bids.is_empty() && s.winners.is_empty());
         assert_eq!((s.theme, s.length, s.mix, s.slide), (2, 8, false, 0));
         assert_eq!(s.deck, deck::TOPICS[2].cards);
         let saved = serde_json::to_value(s).unwrap();

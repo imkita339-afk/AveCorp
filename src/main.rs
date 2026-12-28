@@ -2,6 +2,7 @@
 mod deck;
 mod game;
 mod hands;
+mod price;
 mod state;
 mod update;
 
@@ -10,6 +11,7 @@ use serde_json::{Value, json};
 use state::{Portrait, Session, catalog};
 use std::{
     borrow::Cow,
+    collections::BTreeMap,
     env, fs,
     path::{Path, PathBuf},
     sync::{Arc, RwLock},
@@ -58,6 +60,20 @@ enum Command {
         theme: usize,
         length: usize,
         mix: bool,
+    },
+    Bids {
+        index: usize,
+        values: BTreeMap<String, Value>,
+        reveal: bool,
+    },
+    NextLot {
+        index: usize,
+    },
+    SkipLot {
+        index: usize,
+    },
+    Source {
+        index: usize,
     },
     Fx,
     Answers {
@@ -109,6 +125,7 @@ impl App {
     fn view(&self) -> Value {
         let mut data = serde_json::to_value(&self.session).unwrap();
         data["topics"] = json!(&*deck::TOPICS);
+        data["products"] = json!(&*price::PRODUCTS);
         let photos = self.gallery.read().unwrap();
         data["photos"] = json!(*photos);
         data["version"] = json!(env!("CARGO_PKG_VERSION"));
@@ -120,8 +137,14 @@ impl App {
         let mut replacement = None;
         match command {
             Init => return Ok(self.view()),
-            Roster { names } => next.game.set_roster(names)?,
-            Toggle { name } => next.game.toggle(&name)?,
+            Roster { names } => {
+                next.game.set_roster(names)?;
+                next.sync_bids();
+            }
+            Toggle { name } => {
+                next.game.toggle(&name)?;
+                next.sync_bids();
+            }
             Draw { count, volunteers } => {
                 if count != if next.scene == "pitch" { 4 } else { 1 } {
                     return Err("Проверьте размер команды.".into());
@@ -158,6 +181,17 @@ impl App {
                 _ => return Err("Такого раунда нет.".into()),
             },
             Topic { theme, length, mix } => next.new_round(theme, length, mix)?,
+            Bids {
+                index,
+                values,
+                reveal,
+            } => next.submit_bids(index, values, reveal)?,
+            NextLot { index } => next.advance_lot(index, false)?,
+            SkipLot { index } => next.advance_lot(index, true)?,
+            Source { index } => {
+                self.session.open_source(index)?;
+                return Ok(self.view());
+            }
             Fx => next.fx = !next.fx,
             Answers { values } => {
                 let gallery = self.gallery.read().unwrap();
@@ -216,6 +250,9 @@ fn asset(path: &str, gallery: &Gallery) -> Response<Cow<'static, [u8]>> {
         "/app.js" => embed!("app.js"),
         "/deck.js" => embed!("deck.js"),
         "/deck.css" => embed!("deck.css"),
+        "/morph.js" => embed!("morph.js"),
+        "/extras.js" => embed!("extras.js"),
+        "/extras.css" => embed!("extras.css"),
         "/style.css" => embed!("style.css"),
         "/icon.ico" => embed!("icon.ico"),
         "/art/party.webp" => embed!("art/party.webp"),
@@ -230,6 +267,12 @@ fn asset(path: &str, gallery: &Gallery) -> Response<Cow<'static, [u8]>> {
         "/art/mad3.webp" => embed!("art/mad3.webp"),
         "/art/mad4.webp" => embed!("art/mad4.webp"),
         "/art/mad5.webp" => embed!("art/mad5.webp"),
+        "/art/moods1.webp" => embed!("art/moods1.webp"),
+        "/art/moods2.webp" => embed!("art/moods2.webp"),
+        "/art/goods1.webp" => embed!("art/goods1.webp"),
+        "/art/goods2.webp" => embed!("art/goods2.webp"),
+        "/art/goods3.webp" => embed!("art/goods3.webp"),
+        "/art/mic.webp" => embed!("art/mic.webp"),
         "/fonts/manrope-cyrillic.woff2" => embed!("fonts/manrope-cyrillic.woff2"),
         "/fonts/manrope-latin.woff2" => embed!("fonts/manrope-latin.woff2"),
         "/fonts/unbounded-cyrillic.woff2" => embed!("fonts/unbounded-cyrillic.woff2"),

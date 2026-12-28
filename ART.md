@@ -17,3 +17,11 @@ Use case: photorealistic-natural. An absurdly prestigious architectural photogra
 ## ui/art/fryer.webp
 
 Use case: product-mockup. Wide horizontal cinematic 16:9 photograph, for a humorous improvised business presentation. Hero advertising photograph of a single elegant graphite black electric air fryer, centered, stunning detail, a plain small LCD control panel high up and a single protruding handle on a large basket pulled halfway out to reveal crisp golden potato wedges, delicious wisps of steam. On an office kitchen countertop in the break room of a logistics depot, out-of-focus rows of shelves with cardboard boxes through the window behind. Golden late afternoon sunlight and soft rich shadows. Shallow depth, expensive campaign photography, distinctly recognizable appliance, fully visible, comfortable space on all sides. No text, no logos, no people, no watermarks, no borders.
+
+## Микрофон для «Запрещённого слова»
+
+Файл `ui/art/mic.webp` подготовлен встроенным ImageGen и сохранён в WebP размером 1024 × 1024.
+
+```text
+Use case: stylized-concept. A stunning playful key-art photograph for a premium pop-surreal party game. Square album cover composition WITHOUT typography. One floating iconic vintage chrome broadcast microphone, glossy polished silver and violet backlit grille, angled diagonally with head at the upper left and base at lower right. A vivid hot pink translucent strip of adhesive gaffer tape crossing the microphone grille from left to right with a bold hand-painted black X symbol on it as if forbidden to speak. A couple looping metallic purple ribbon streamers, tiny bits of lime foil confetti and sparse sharp silver sparkle glints in the air behind. Saturated lilac rim lights, blue reflections, the pink tape is the hero. Large inviting tangible photographic object isolated on deep dark near-black plum seamless studio background with a soft violet spotlight behind, subtle film grain. Keep entire object inside central 80% of frame, no stand, no cable, no humans, no logos, absolutely no text or letters, no watermark or frame.
+```
