@@ -1,0 +1,7 @@
+/target/
+/dist/
+/portraits/
+/private/
+*.log
+*.tmp
+.env
