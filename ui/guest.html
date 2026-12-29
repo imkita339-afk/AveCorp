@@ -8,6 +8,7 @@
     <style>
       :root {
         color-scheme: dark;
+        --ease: cubic-bezier(0.16, 1, 0.3, 1);
         --ink: #faf8ff;
         --muted: #c5bcd4;
         --lime: #e2fa4b;
@@ -23,6 +24,13 @@
       }
       * {
         box-sizing: border-box;
+      }
+      ::selection {
+        color: #110b1b;
+        background: var(--lime);
+      }
+      html {
+        scrollbar-color: var(--lilac) #110b1b;
       }
       [hidden] {
         display: none !important;
@@ -59,7 +67,7 @@
       }
       .logo {
         gap: 7px;
-        letter-spacing: -0.055em;
+        letter-spacing: -0.035em;
         font-weight: 850;
         font-size: 23px;
       }
@@ -77,32 +85,50 @@
         content: '';
         height: 7px;
         width: 7px;
+        flex: none;
         border-radius: 50%;
         background: currentColor;
       }
       #signal.ok::before {
         background: var(--lime);
-        box-shadow: 0 0 10px #e2fa4b66;
       }
       #signal.lost,
       #note.error {
         color: var(--alert);
       }
       .question {
-        margin: clamp(26px, 7vh, 58px) 0 24px;
+        margin: 24px 0;
       }
-      #kind {
-        color: var(--lilac);
-        font-weight: 750;
-        font-size: 13px;
-        text-transform: uppercase;
-        letter-spacing: 0.1em;
+      #pass {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        overflow-x: clip;
+        margin: clamp(24px, 6vh, 60px) 0 0;
+      }
+      #pass svg {
+        flex: none;
+        width: clamp(128px, 43vw, 174px);
+        height: auto;
+      }
+      #pass.joined svg {
+        width: 58px;
+      }
+      #pass.joined .star,
+      #pass:not(.joined) .tick {
+        display: none;
+      }
+      #player {
+        color: var(--lime);
+        line-height: 1.35;
+        font-weight: 650;
+        overflow-wrap: anywhere;
       }
       h1 {
         font-size: clamp(28px, 8.6vw, 42px);
         line-height: 1.1;
         letter-spacing: -0.04em;
-        font-weight: 800;
+        font-weight: 750;
         margin: 10px 0 12px;
         text-wrap: balance;
         overflow-wrap: anywhere;
@@ -119,12 +145,13 @@
       }
       #offline {
         color: var(--alert);
-        margin-bottom: 20px;
+        margin: 24px 0 16px;
       }
       #retry {
         border: 0;
         background: none;
-        padding: 9px 0;
+        min-height: 46px;
+        padding: 10px 0;
         text-decoration: underline;
         text-underline-offset: 4px;
         color: var(--ink);
@@ -159,6 +186,9 @@
         caret-color: var(--lime);
         font-size: 19px;
         scroll-margin-block: 70px;
+      }
+      input:focus {
+        background: #312441;
       }
       input::placeholder {
         color: #a99dbb;
@@ -206,16 +236,16 @@
         border: 0;
         padding: 14px;
       }
-      #send:active {
+      #send:enabled:active {
         transform: scale(0.985);
       }
       #send:disabled {
-        opacity: 0.58;
+        color: var(--muted);
+        background: #382f47;
         cursor: default;
       }
       #send.done {
         color: var(--lime);
-        opacity: 1;
         background: #e2fa4b14;
       }
       #send svg {
@@ -233,7 +263,41 @@
       #note.good {
         color: var(--lime);
       }
-      @media (max-height: 540px) {
+      @media (hover: hover) {
+        #send:enabled:hover {
+          background: #efff92;
+        }
+        #retry:hover {
+          color: var(--lime);
+        }
+      }
+      @keyframes check {
+        from {
+          stroke-dashoffset: 1;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        #pass.joined .tick,
+        #send.done #mark {
+          stroke-dasharray: 1;
+          animation: check 260ms ease-out;
+        }
+        #pass.joined .tick {
+          animation-delay: 110ms;
+          animation-fill-mode: backwards;
+        }
+        #send,
+        input {
+          transition: background-color 160ms, color 160ms, transform 130ms var(--ease);
+        }
+      }
+      @media (max-height: 645px) {
+        #pass {
+          margin-top: 20px;
+        }
+        #pass svg {
+          width: 90px;
+        }
         main {
           padding-top: 12px;
         }
@@ -246,6 +310,11 @@
         .row,
         #send {
           margin-top: 14px;
+        }
+      }
+      @media (max-height: 470px) {
+        #pass:not(.joined) {
+          display: none;
         }
       }
     </style>
@@ -263,38 +332,59 @@
         </div>
         <span id="signal" role="status">Подключаемся</span>
       </header>
+      <div id="pass">
+        <svg viewBox="0 0 146 90" aria-hidden="true">
+          <g transform="rotate(-10 71 45)">
+            <path fill="#9562df" d="M22 14h92q7 0 7 7v46q0 7-7 7H22q-7 0-7-7V21q0-7 7-7Z"/>
+            <g transform="rotate(18 73 47)">
+              <path fill="#e2fa4b" d="M24 16h96q7 0 7 7v16a7 7 0 0 0 0 14v16q0 7-7 7H24q-7 0-7-7V53a7 7 0 0 0 0-14V23q0-7 7-7Z"/>
+              <path stroke="#110b1b" stroke-width="2.5" stroke-dasharray="5 5" d="M93 19v55"/>
+              <path fill="#110b1b" d="M102 32h3v28h-3zm5 0h5v28h-5zm7 0h2v28h-2Z"/>
+              <path class="star" fill="#110b1b" d="M55 25q3 18 21 21-18 3-21 21-3-18-21-21 18-3 21-21Z"/>
+              <path class="tick" pathLength="1" stroke="#110b1b" stroke-width="9" stroke-linecap="round"
+                stroke-linejoin="round" fill="none" d="M40 47l10 10 22-23"/>
+            </g>
+          </g>
+          <path fill="#c2a2ff" d="M11 3q1 9 10 10-9 1-10 10-1-9-10-10 9-1 10-10Zm123 47q1 10 11 11-10 1-11 11-1-10-11-11 10-1 11-11Z"/>
+        </svg>
+        <p id="player" role="status"></p>
+      </div>
       <section class="question" aria-live="polite" aria-atomic="true">
-        <p id="kind">После смены</p>
-        <h1 id="prompt">Ждём ведущего</h1>
-        <p id="hint">Задание появится здесь автоматически.</p>
+        <h1 id="prompt">Как вас зовут?</h1>
+        <p id="hint">Ведущий и другие игроки увидят ваше имя на экране.</p>
       </section>
       <div id="offline" role="alert" hidden>
         <p id="reason"></p>
         <button id="retry" type="button">Проверить связь</button>
       </div>
       <form id="form" novalidate>
-        <label for="guest">Имя в списке ведущего</label>
-        <input
-          id="guest"
-          type="text"
-          maxlength="64"
-          autocomplete="given-name"
-          placeholder="Например, Саша К."
-          autocapitalize="words"
-        />
+        <div id="entry">
+          <label for="guest">Ваше имя</label>
+          <input
+            id="guest"
+            type="text"
+            maxlength="64"
+            autocomplete="given-name"
+            placeholder="Например, Саша К."
+            autocapitalize="words"
+            enterkeyhint="go"
+            aria-describedby="note"
+          />
+        </div>
         <div id="fields" hidden>
           <div class="row"><label for="answer" id="label">Ваш ответ</label><span id="limit"></span></div>
           <div class="field">
-            <input id="answer" type="text" autocomplete="off" enterkeyhint="send" />
+            <input id="answer" aria-describedby="note" type="text" autocomplete="off" enterkeyhint="send" />
             <span id="currency" aria-hidden="true" hidden>₽</span>
           </div>
         </div>
-        <button id="send" type="submit" hidden>
-          <span id="caption"></span>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path id="mark" d="M4 12h16m-7-7 7 7-7 7" /></svg>
+        <button id="send" type="submit" disabled>
+          <span id="caption">Войти в игру</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path id="mark" pathLength="1" d="M4 12h16m-7-7 7 7-7 7" /></svg>
         </button>
         <p id="note" role="status"></p>
       </form>
+      <noscript>Откройте QR-код в браузере с включённым JavaScript.</noscript>
     </main>
     <script>
       (() => {
@@ -339,7 +429,17 @@
             max: 32,
           },
         };
-        const path = location.pathname;
+        const path = location.pathname.replace(/\/$/, '');
+        const internet = location.protocol === 'https:';
+        const ticket = document.querySelector('#pass svg');
+        const panel = document.querySelector('.question');
+        const animate = (element, start, duration) => {
+          if (element.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            element.animate([start, { opacity: 1, transform: 'none' }], {
+              duration, easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+            });
+          }
+        };
         const read = (key) => {
           for (const storage of ['localStorage', 'sessionStorage']) {
             try {
@@ -363,16 +463,20 @@
           device = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
           save('ave.device', device);
         }
-        guest.value = read('ave.name');
+        const roomKey = 'ave.player.' + device + path;
+        let player = read(roomKey);
+        guest.value = player || read('ave.name');
         let round = '',
           kind = 'idle',
+          prompt = '',
           open = false,
           connected = false;
         let accepted = null,
           posting = null,
           poller = null,
           timer = null,
-          retryAt = 0;
+          retryAt = 0,
+          failures = 0;
         const clean = (s) => s.trim().replace(/\s+/g, ' ');
         const value = () => (kind === 'hand' ? '' : clean(answer.value));
         const setText = (node, text) => {
@@ -384,55 +488,33 @@
         }
         function controls() {
           const m = modes[kind];
-          const done = accepted && clean(guest.value) === accepted.name && value() === accepted.answer;
-          $('fields').hidden = !open || !m.max;
-          $('limit').textContent = m.max && kind !== 'price' ? answer.value.length + ' / ' + m.max : '';
-          send.hidden = !open;
+          const done = accepted !== null && value() === accepted;
+          $('entry').hidden = !!player;
+          $('fields').hidden = !player || !open || !m.max;
+          setText($('limit'), m.max && kind !== 'price' ? answer.value.length + ' / ' + m.max : '');
+          send.hidden = !!player && !open;
           send.disabled = Boolean(!connected || posting || done || Date.now() < retryAt);
           guest.readOnly = answer.readOnly = Boolean(posting);
-          send.classList.toggle('done', Boolean(done));
-          $('mark').setAttribute('d', done ? 'M4 12l5 5L20 6' : 'M4 12h16m-7-7 7 7-7 7');
-          setText(
-            $('caption'),
-            posting ? 'Отправляем…' : done ? m.done : accepted ? 'Обновить ответ' : m.action || '',
-          );
+          if (send.classList.contains('done') !== done) {
+            send.classList.toggle('done', done);
+            $('mark').setAttribute('d', done ? 'M4 12l5 5L20 6' : 'M4 12h16m-7-7 7 7-7 7');
+          }
+          let caption = m.action || '';
+          if (accepted !== null) caption = done ? m.done : 'Обновить ответ';
+          if (!player) caption = 'Войти в игру';
+          if (posting) caption = player ? 'Отправляем…' : 'Входим…';
+          setText($('caption'), caption);
         }
-        function apply(state) {
-          const next = Object.hasOwn(modes, state.kind) ? state.kind : 'idle';
-          const changed = round !== state.round || next !== kind;
-          const wasOpen = open;
-          const oldDraft = open && !accepted && value() !== '';
-          if (changed) {
-            posting?.abort();
-            posting = accepted = null;
-            answer.value = '';
-            guest.removeAttribute('aria-invalid');
-            answer.removeAttribute('aria-invalid');
-            notice();
-            round = state.round;
-            kind = next;
-          }
+        function display() {
           const m = modes[kind];
-          open = Boolean(state.open && state.ready && round && kind !== 'idle');
-          if (changed || wasOpen !== open) {
-            answer.inputMode = kind === 'price' ? 'numeric' : 'text';
-            answer.maxLength = m.max || 120;
-            answer.placeholder = m.placeholder || '';
-            guest.enterKeyHint = open && m.max ? 'next' : 'send';
-            $('currency').hidden = kind !== 'price';
-            setText($('label'), m.label || '');
-            if (!open) answer.blur();
-            if (open && changed && oldDraft) notice('Начался новый раунд. Прошлый ответ не отправлен.');
-            else if (!open && wasOpen && oldDraft) notice('Ведущий завершил раунд до отправки ответа.');
-            else if (!open || !wasOpen) notice();
-          }
-          const title = state.prompt.trim() || m.fallback;
-          document.title = m.title + ' · AveCorp';
-          setText($('kind'), m.title);
-          $('prompt').classList.toggle('long', title.length > 48);
+          $('pass').classList.toggle('joined', !!player);
+          setText($('player'), player ? 'Вы в игре, ' + player : '');
+          document.title = (player ? m.title : 'Вход в игру') + ' · AveCorp';
+          const title = player ? prompt || m.fallback : 'Как вас зовут?';
+          $('prompt').classList.toggle('long', title.length > 36);
           setText($('prompt'), title);
-          const hint = !state.ready
-            ? 'Ведущий добавляет участников. Пока можно вписать своё имя.'
+          const hint = !player
+            ? 'Ведущий и другие игроки увидят ваше имя на экране.'
             : kind === 'idle'
               ? 'Следующее задание появится здесь автоматически.'
               : !open
@@ -447,7 +529,42 @@
           setText($('hint'), hint);
           controls();
         }
+        function apply(state) {
+          const next = Object.prototype.hasOwnProperty.call(modes, state.kind) ? state.kind : 'idle';
+          const changed = round !== state.round || next !== kind;
+          const wasOpen = open;
+          const title = state.prompt.trim();
+          open = Boolean(state.open && state.round && next !== 'idle');
+          if (!changed && wasOpen === open && title === prompt) return;
+          const draft = wasOpen && value() && value() !== accepted;
+          if (changed) {
+            // Registration belongs to the room, not to an individual round.
+            if (player && posting) {
+              posting.abort();
+              posting = null;
+            }
+            accepted = null;
+            answer.value = '';
+            answer.removeAttribute('aria-invalid');
+            round = state.round;
+            kind = next;
+            answer.inputMode = kind === 'price' ? 'numeric' : 'text';
+            answer.maxLength = modes[kind].max || 120;
+            answer.placeholder = modes[kind].placeholder || '';
+            $('currency').hidden = kind !== 'price';
+            setText($('label'), modes[kind].label || '');
+          }
+          prompt = title;
+          if (!player) return;
+          if (!open || kind === 'hand') answer.blur();
+          if (changed || wasOpen !== open) {
+            notice(draft ? 'Раунд сменился. Введённый ответ не отправлен.' : '');
+          }
+          display();
+          animate(panel, { opacity: 0.45, transform: 'translateX(10px)' }, 230);
+        }
         function connection(ok, expired = false) {
+          failures = ok ? 0 : failures + 1;
           connected = ok;
           $('signal').className = ok ? 'ok' : 'lost';
           setText($('signal'), ok ? 'На связи' : 'Нет связи');
@@ -457,7 +574,11 @@
               $('reason'),
               expired
                 ? 'Ссылка устарела. Отсканируйте новый QR-код у ведущего.'
-                : 'Не удаётся связаться с ведущим. Проверьте Wi-Fi. Подключимся снова автоматически.',
+                : failures > 2
+                  ? internet
+                    ? 'Проверьте интернет на телефоне. Если ведущий сменил QR-код, отсканируйте его заново.'
+                    : 'Проверьте, что вы в одной сети Wi-Fi с ведущим. Если он сменил QR-код, отсканируйте его заново.'
+                  : 'Связь прервалась. Пробуем подключиться снова.',
             );
           }
           controls();
@@ -477,8 +598,8 @@
             const data = await res.json();
             if (poller !== current) return;
             if (typeof data.round !== 'string' || typeof data.prompt !== 'string') throw Error();
-            connection(true);
             apply(data);
+            connection(true);
           } catch {
             if (poller === current) connection(false);
           } finally {
@@ -499,39 +620,53 @@
           notice();
           controls();
         });
-        guest.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' && open && modes[kind].max && !e.isComposing) {
-            e.preventDefault();
-            answer.focus();
-          }
-        });
         $('form').addEventListener('submit', async (e) => {
           e.preventDefault();
-          if (!open || send.disabled) return;
-          const name = clean(guest.value),
-            text = value();
-          if (!name) return invalid(guest, 'Введите имя, которое вы сообщили ведущему.');
-          if (kind === 'price' && !/^[0-9]{1,9}$/.test(text))
+          if (send.disabled || send.hidden) return;
+          const joining = !player;
+          const name = joining ? clean(guest.value) : player;
+          const text = value();
+          if (!name) return invalid(guest, 'Введите имя, чтобы войти в игру.');
+          if (!joining && kind === 'price' && !/^[0-9]{1,9}$/.test(text))
             return invalid(answer, 'Введите целую цену от 0 до 999 999 999 рублей.');
-          if (kind !== 'hand' && !text)
+          if (!joining && kind !== 'hand' && !text)
             return invalid(answer, kind === 'taboo' ? 'Введите слово или фразу.' : 'Введите ответ.');
-          const body = JSON.stringify({ round, name, answer: text, device });
+          const body = JSON.stringify(joining ? { name, device } : { round, name, answer: text, device });
           const current = (posting = new AbortController());
           const timeout = setTimeout(() => current.abort(), 5000);
           notice();
           controls();
           try {
-            const res = await fetch(path, {
+            const res = await fetch(joining ? path + '/join' : path, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body,
               signal: current.signal,
             });
             if (posting !== current) return;
-            if (res.ok) {
-              accepted = { name, answer: text };
-              save('ave.name', name);
-              document.activeElement?.blur();
+            if (res.ok && joining) {
+              const data = await res.json();
+              if (typeof data.name !== 'string' || !data.name) throw Error();
+              player = guest.value = data.name;
+              save(roomKey, player);
+              save('ave.name', player);
+              guest.blur();
+              const before = ticket.getBoundingClientRect();
+              display();
+              // Keep the ticket's top-left corner anchored while it becomes a check-in mark.
+              const size = ticket.getBoundingClientRect();
+              if (before.width && size.width) {
+                const x = (before.width - size.width) / 2;
+                const y = (before.height - size.height) / 2;
+                const transform = `translate(${x}px, ${y}px) scale(${before.width / size.width})`;
+                animate(ticket, { transform }, 380);
+                animate($('player'), { opacity: 0, transform: `translateX(${x * 2}px)` }, 380);
+                animate(panel, { opacity: 0.35, transform: `translateY(${y * 2}px)` }, 380);
+              }
+              void poll();
+            } else if (res.ok) {
+              accepted = text;
+              answer.blur();
               notice(
                 kind === 'hand'
                   ? 'Дождитесь, пока ведущий назовёт вас.'
@@ -539,32 +674,40 @@
                 'good',
               );
             } else if (res.status === 409) {
-              open = false;
-              notice('Приём завершён. Проверяем, начался ли новый раунд.', 'error');
-              void poll();
-            } else if (res.status === 422) {
-              invalid(guest, 'Такого имени нет в списке. Проверьте написание или обратитесь к ведущему.');
-            } else if (res.status === 423) {
-              invalid(
-                guest,
-                'За этим именем уже закреплён другой телефон. Используйте его или обратитесь к ведущему.',
-              );
+              if (joining) {
+                notice('В игре нет свободных мест. Обратитесь к ведущему.', 'error');
+              } else {
+                open = false;
+                display();
+                void poll();
+              }
+            } else if (res.status === 422 || res.status === 423) {
+              if (!joining) {
+                player = '';
+                save(roomKey, '');
+                accepted = null;
+                display();
+                invalid(guest, 'Вход сброшен. Проверьте имя и войдите снова.');
+              } else {
+                invalid(guest, res.status === 423
+                  ? 'Так войти не удалось. Добавьте к имени инициал или уточните у ведущего, как вы записаны.'
+                  : 'Проверьте имя. Уберите специальные символы и попробуйте ещё раз.');
+              }
             } else if (res.status === 429) {
               retryAt = Date.now() + 1000;
               setTimeout(controls, 1050);
-              notice('Слишком быстро. Через секунду можно отправить снова.', 'error');
+              notice('Через секунду можно попробовать снова.', 'error');
             } else if (res.status === 400) {
-              invalid(
-                kind === 'hand' ? guest : answer,
-                'Проверьте ввод. Уберите специальные символы и попробуйте ещё раз.',
-              );
+              invalid(joining ? guest : answer, 'Проверьте ввод. Уберите специальные символы и попробуйте ещё раз.');
             } else {
               throw Error();
             }
           } catch {
             if (posting !== current) return;
             notice(
-              'Нет подтверждения. Отправьте ещё раз, когда связь восстановится. Ведущий увидит последнюю версию.',
+              joining
+                ? 'Вход не подтверждён. Попробуйте ещё раз с тем же именем.'
+                : 'Нет подтверждения. Отправьте ещё раз, когда связь восстановится. Ведущий увидит последнюю версию.',
               'error',
             );
             void poll();
@@ -579,6 +722,7 @@
         $('retry').onclick = poll;
         window.addEventListener('online', poll);
         document.addEventListener('visibilitychange', poll);
+        display();
         void poll();
       })();
     </script>

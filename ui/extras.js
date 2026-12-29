@@ -71,6 +71,19 @@ const extra = (() => {
     if (!names().length) return row(dice() + b('pick', 'Добровольцы<span class="badge"></span>', 'hand'));
     return selection();
   }
+  function bidRow(pl, k) {
+    return `<label class="bidRow"><span>${esc(pl.name)}</span><input aria-label="Цена · ${esc(pl.name)}" data-bid="${k}" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="—" value="${Object.hasOwn(S.bids, pl.name) ? S.bids[pl.name] : ''}"><b>₽</b></label>`;
+  }
+  function growBids() {
+    if (mode() !== 'price' || S.settled) return;
+    const list = $('.bidList');
+    if (!list) return prices();
+    const roster = active();
+    for (let i = list.children.length; i < roster.length; i++)
+      list.insertAdjacentHTML('beforeend', bidRow(roster[i], i));
+    $('#bidCount').textContent =
+      $$('[data-bid]').filter((n) => n.value.trim()).length + ' из ' + roster.length;
+  }
   function prices() {
     const i = S.lot,
       p = S.products[i],
@@ -90,7 +103,7 @@ const extra = (() => {
       body = `<p>Каждый называет свою цену в рублях. Ближайший ответ приносит балл. При ничьей балл получит каждый из победителей.</p><div>${b('guests', 'Добавить участников', 'people', 'primary')}</div>`;
     } else {
       body = `<div class="bidCount"><strong>Цена в рублях</strong><small id="bidCount">${bids.length} из ${total}</small></div>
-      <div class="bidList">${roster.map((pl, k) => `<label class="bidRow"><span>${esc(pl.name)}</span><input aria-label="Цена · ${esc(pl.name)}" data-bid="${k}" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="—" value="${Object.hasOwn(S.bids, pl.name) ? S.bids[pl.name] : ''}"><b>₽</b></label>`).join('')}</div>`;
+      <div class="bidList">${roster.map(bidRow).join('')}</div>`;
     }
     main.innerHTML = `<div class="marketScene">
       <figure>${p.image != null ? `<img class="goods wbPhoto" alt="${esc(p.title)}" src="/products/${p.image}.webp">` : `<div class="goods" role="img" aria-label="${esc(p.title)}" style="background-image:url(/art/goods${1 + Math.floor(i / 4)}.webp);background-position:${pos}"></div>`}
@@ -540,6 +553,7 @@ const extra = (() => {
     reset,
     beforeGo,
     saveBids,
+    growBids,
     action: act,
     keyboard,
     pause,

@@ -22,6 +22,24 @@ fn clean_name(name: &str) -> String {
 }
 
 impl Game {
+    /// Appending a late arrival must preserve the current draw and all scores.
+    pub fn add(&mut self, raw: &str) -> Result<(), String> {
+        let name = clean_name(raw);
+        if name.is_empty() || name.chars().count() > 64 || name.chars().any(char::is_control) {
+            return Err("Введите имя от 1 до 64 знаков.".into());
+        }
+        if self.index(&name).is_ok() {
+            return Err("Такое имя уже есть. Добавьте инициал или фамилию.".into());
+        }
+        self.players.push(Player {
+            name,
+            turns: 0,
+            score: 0,
+            active: true,
+        });
+        Ok(())
+    }
+
     pub fn set_roster(&mut self, names: Vec<String>) -> Result<(), String> {
         let previous: HashMap<_, _> = self
             .players
@@ -160,6 +178,20 @@ impl Game {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn late_guest_keeps_round_and_gets_a_turn() {
+        let mut game = Game::default();
+        game.add("А").unwrap();
+        game.draw(1, vec![]).unwrap();
+        game.award("А", 1).unwrap();
+        game.add("  Дима   В. ").unwrap();
+        assert!(game.add("дИМА В.").is_err());
+        assert!(game.add("  ").is_err());
+        assert_eq!(game.selected, ["А"]);
+        assert_eq!(game.players[0].score, 1);
+        game.draw(1, vec![]).unwrap();
+        assert_eq!(game.selected, ["Дима В."]);
+    }
     use super::*;
 
     fn names(raw: &str) -> Vec<String> {

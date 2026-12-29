@@ -182,3 +182,435 @@ nav .inbox small {
     font-size: 0.77rem;
   }
 }
+/* Registration and the host's phone controls */
+:root {
+  --settle: cubic-bezier(0.16, 1, 0.3, 1);
+  --warm: #ffe09f;
+  --field: #140f20;
+}
+::selection {
+  color: var(--bg);
+  background: var(--lime);
+}
+input,
+textarea {
+  caret-color: var(--lime);
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--dim);
+}
+.modalBody,
+.bidList,
+.ranking,
+.topicList {
+  scrollbar-color: #746488 transparent;
+  scrollbar-width: thin;
+}
+.rank b,
+.rank small,
+.bidCount small,
+.bidRow input,
+.realPrice,
+.attending {
+  font-variant-numeric: tabular-nums;
+}
+.guestTools {
+  display: flex;
+  align-items: center;
+  gap: 0.08rem;
+  margin-right: 0.45rem;
+}
+nav .guestTools .flat {
+  padding-right: 0.42rem;
+}
+nav .addOne {
+  color: var(--lime);
+  background: #e2fa4b13;
+  width: 2.1rem;
+  height: 2.1rem;
+  min-height: 2.1rem;
+  border-radius: 0.65rem;
+  border: 1px solid #e2fa4b35;
+}
+nav .addOne:hover,
+nav .addOne:focus-visible {
+  background: var(--lime);
+  color: var(--bg);
+}
+nav .addOne svg {
+  width: 1.16rem;
+  height: 1.16rem;
+  stroke-width: 2.3;
+}
+.guestEntry,
+.netSetup label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 0.94rem;
+  font-weight: 780;
+}
+dialog[data-view='addGuest'] {
+  width: min(30rem, 88vw);
+}
+dialog[data-view='addGuest'] .entryTip {
+  font-size: 0.87rem;
+  margin: 0.65rem 0 0;
+}
+#guestName {
+  font-size: 1.15rem;
+  min-height: 3.3rem;
+}
+#guestName:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 1px;
+}
+dialog[data-view='phone'] {
+  width: min(42rem, 93vw);
+  max-height: 94dvh;
+}
+dialog[data-view='phone']:has(.invite) {
+  width: min(49rem, 93vw);
+}
+dialog[data-view='phone'] .modalHead {
+  margin-bottom: 1.1rem;
+}
+.netTabs,
+.netPick,
+.attending,
+.waitingRoom {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.netTabs {
+  gap: 0.22rem;
+  background: var(--field);
+  border-radius: 0.88rem;
+  padding: 0.26rem;
+}
+.netTabs button {
+  flex: 1;
+  min-height: 2.7rem;
+  border: 0;
+  border-radius: 0.66rem;
+  font-size: 0.95rem;
+  background: transparent;
+  color: var(--mute);
+}
+.netTabs button.chosen {
+  color: var(--ink);
+  background: #403254;
+}
+.netTabs button:hover {
+  color: var(--lime);
+}
+.netTabs button.chosen svg {
+  color: var(--lime);
+}
+.netSetup {
+  margin: 1.35rem 0 0.22rem;
+  min-height: 10.4rem;
+  animation: settleIn 0.27s var(--settle);
+}
+.netSetup h3 {
+  margin-bottom: 0.62rem;
+}
+.netSetup small {
+  display: block;
+  line-height: 1.55;
+}
+.netPick {
+  margin-bottom: 0.82rem;
+}
+#networkPick {
+  flex: 1;
+  min-width: 0;
+  padding: 0.72rem 0.8rem;
+  color: var(--ink);
+  font: inherit;
+  border-radius: 0.62rem;
+  border: 1px solid #ffffff36;
+  background: var(--field);
+  text-overflow: ellipsis;
+}
+#networkPick:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+.waitingRoom {
+  gap: 1.3rem;
+  padding: 0.5rem 0;
+}
+.waitingRoom p {
+  margin: 0;
+}
+.waitingRoom svg {
+  color: var(--lime);
+  fill: currentColor;
+  width: 2.3rem;
+  height: 2.3rem;
+  animation: connectSpin 1.6s ease-in-out infinite;
+}
+@keyframes connectSpin {
+  0%,
+  100% {
+    transform: scale(0.8) rotate(0);
+  }
+  60% {
+    transform: scale(1) rotate(90deg);
+  }
+}
+.invite {
+  display: grid;
+  grid-template-columns: min(41vh, 19rem) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1.3rem, 3vw, 2.4rem);
+}
+.invite .qr {
+  background: #fff;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.invite .qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  shape-rendering: crispEdges;
+}
+.joinInfo h3 {
+  font-size: clamp(1.4rem, 3.8vh, 2.1rem);
+  text-wrap: balance;
+  margin-bottom: 0.72rem;
+}
+.joinInfo p {
+  font-size: 1.01rem;
+  line-height: 1.5;
+  max-width: 31ch;
+}
+.attending {
+  color: var(--lime);
+  font-weight: 800;
+  margin-bottom: clamp(0.65rem, 2.2vh, 1.3rem);
+}
+#joinedLast {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--purple);
+}
+.roomLink {
+  margin: 1rem 0 0.65rem;
+  display: grid;
+  gap: 0.35rem;
+}
+.roomLink span {
+  font-size: 0.86rem;
+  color: var(--mute);
+}
+#inviteUrl {
+  font-size: 0.87rem;
+  padding: 0.52rem 0.7rem;
+  min-height: 2.2rem;
+  cursor: text;
+  color: var(--ink);
+  user-select: all;
+}
+.helpLink {
+  font-size: 0.88rem;
+  color: var(--mute);
+}
+.helpLink summary {
+  cursor: pointer;
+  width: fit-content;
+  padding: 0.3rem 0;
+}
+.helpLink summary:hover {
+  color: var(--ink);
+}
+.helpLink p {
+  font-size: 0.86rem;
+  margin: 0.52rem 0;
+}
+@media (max-height: 665px) {
+  .invite {
+    grid-template-columns: min(40vh, 17rem) 1fr;
+  }
+  .roomLink {
+    margin: 0.6rem 0 0.28rem;
+  }
+  dialog[data-view='phone'] .modalHead {
+    margin-bottom: 0.62rem;
+  }
+  .netSetup {
+    min-height: 0;
+    margin: 0.9rem 0 0.2rem;
+  }
+}
+@media (max-width: 1100px) {
+  .guestTools {
+    margin-right: 0.16rem;
+  }
+}
+@media (max-width: 960px) {
+  nav .guestTools .flat svg {
+    display: none;
+  }
+  .guestTools {
+    gap: 0.05rem;
+  }
+  nav .addOne {
+    min-height: 2rem;
+    width: 2rem;
+    height: 2rem;
+  }
+}
+
+/* Keep navigation stationary. Only the current action responds to the pointer. */
+.home .menuRow {
+  isolation: isolate;
+}
+.home .menuRow::before {
+  content: '';
+  position: absolute;
+  inset: 4px -0.74rem;
+  background: #c2a2ff10;
+  border-radius: 0.7rem;
+  z-index: -1;
+  transform: scaleX(0.94);
+  transform-origin: left;
+  opacity: 0;
+  transition:
+    opacity 0.2s,
+    transform 0.33s var(--settle);
+  pointer-events: none;
+}
+.home .menuRow:is(:hover, :focus-visible)::before {
+  opacity: 1;
+  transform: none;
+}
+.home .menuRow strong {
+  transition: transform 0.32s var(--settle);
+}
+.home .menuRow:is(:hover, :focus-visible) strong {
+  transform: translateX(0.32rem);
+}
+.home .menuRow > svg {
+  transition: transform 0.32s var(--settle);
+}
+.home .menuRow:is(:hover, :focus-visible) > svg {
+  transform: translateX(0.22rem);
+}
+.home .menuRow:is(:hover, :focus-visible) span {
+  color: var(--ink);
+}
+.brand svg {
+  transition: transform 0.62s var(--settle);
+}
+.brand:hover svg {
+  transform: rotate(90deg);
+}
+button.primary {
+  transition:
+    background-color 0.18s,
+    transform 0.22s var(--settle),
+    box-shadow 0.22s;
+}
+button.primary:enabled:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px #0f091a66;
+}
+button.primary:enabled:active {
+  transform: translateY(0) scale(0.98);
+  box-shadow: none;
+}
+dialog[open]::backdrop {
+  animation: shadeIn 0.2s ease-out;
+}
+@keyframes shadeIn {
+  from {
+    background-color: #07030f66;
+  }
+}
+@keyframes settleIn {
+  from {
+    opacity: 0.55;
+    transform: translateY(6px);
+  }
+}
+#replies .reply:last-child,
+.invite .joinInfo,
+.bidRow:last-child {
+  animation: settleIn 0.27s var(--settle);
+}
+.bidRow:focus-within {
+  background: #c2a2ff12;
+}
+.bidRow input {
+  transition:
+    background 0.22s,
+    color 0.22s,
+    border-color 0.22s;
+}
+.bidRow input:not(:placeholder-shown) {
+  color: var(--lime);
+  background: #e2fa4b0d;
+}
+#lotHint:not([hidden]),
+.realPrice,
+.winners {
+  animation: settleIn 0.31s var(--settle);
+}
+.still dialog::backdrop,
+.still .menuRow::before {
+  animation: none;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog::backdrop,
+  .menuRow::before {
+    animation: none !important;
+    transition: none !important;
+  }
+  .home .menuRow:is(:hover, :focus-visible) strong,
+  .brand:hover svg,
+  button.primary:enabled:hover {
+    transform: none;
+  }
+}
+nav .loadingLink svg {
+  color: var(--warm);
+  animation: waitLink 1.6s ease-in-out infinite;
+}
+@keyframes waitLink {
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (min-width: 840px) and (max-width: 970px) {
+  .home nav .modeBtn span {
+    display: inline;
+  }
+  .home nav .modeBtn {
+    width: auto;
+    padding-inline: 0.5rem;
+  }
+}
+.home .menuRow i {
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 0.68rem;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  transition: background 0.28s;
+}
+.home .menuRow:is(:hover, :focus-visible) i {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+@media (max-height: 630px) {
+  .home .menuRow i {
+    height: 1.75rem;
+    width: 1.75rem;
+  }
+}

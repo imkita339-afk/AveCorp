@@ -55,7 +55,8 @@ const live = (() => {
     return { key, kind, open, prompt };
   }
   function frame() {
-    if (overlay === 'phone' && phone) return { scene: 'qr', qr: phone.qr };
+    if (overlay === 'phone' && phone)
+      return { scene: 'qr', qr: phone.qr, joined: phone.joined || 0, online: phone.online, fx: S.fx };
     const scene = mode(),
       base = { scene, fx: S.fx, time: text('#time'), mobile: !!phone, players: names() };
     switch (scene) {
@@ -164,10 +165,10 @@ const live = (() => {
       (reply ? b('inbox', `Ответы <small>${phoneRows.length}</small>`, '', 'inbox') : '') +
       b(
         'phone',
-        `<span>${phone ? 'Телефоны' : 'Ведущий'}</span>`,
+        `<span>${phone ? 'Телефоны' : connecting ? 'Ждём код' : 'QR-вход'}</span>`,
         'qr',
-        phone ? 'lit modeBtn' : 'modeBtn',
-        'title="Режим ввода" aria-label="Режим ввода"',
+        phone ? 'lit modeBtn' : connecting ? 'modeBtn loadingLink' : 'modeBtn',
+        'title="Подключение телефонов" aria-label="Подключение телефонов"',
       ) +
       b(
         'project',
@@ -178,20 +179,144 @@ const live = (() => {
       )
     );
   }
-  function modes() {
-    openPanel(
-      'phone',
-      'Режим ввода',
-      phone
-        ? `<div class="qr">${phone.qr}<p>Сканируйте камерой телефона в общей сети Wi-Fi. Укажите имя из списка ведущего. Новые задания появятся автоматически.</p><small>${esc(phone.url)}</small></div>`
-        : `<div class="modeChoice"><h3>Ведущий вводит ответы</h3><p>Выбран ручной режим. Гости отвечают вслух. Все конкурсы доступны без сети.</p>
-       <h3>Гости отвечают с телефонов</h3><p>Добавьте участников и подключите их к одной доверенной сети Wi-Fi с ноутбуком. Включите QR-код. Имя закрепляется за первым ответившим устройством до отключения режима.</p>
-       <p>Ручной ввод остаётся доступен. Данные передаются внутри сети по HTTP.</p></div>`,
-      phone
-        ? b('stopPhone', 'Ручной ввод', '', 'flat') + b('close', 'К игре', 'check', 'primary')
-        : b('close', 'Оставить ручной') + b('startPhone', 'Показать QR-код', 'qr', 'primary'),
-    );
+  let networks = [],
+    choice = '';
+  const networkLabel = (n) => (n.kind === n.label ? n.label : n.kind + ' · ' + n.label) + '  /  ' + n.ip;
+  function refreshNetworks() {
+    const node = $('#networkPick');
+    if (!node) return;
+    if (!networks.some((n) => n.ip === choice)) choice = networks.find((n) => !n.virtual_adapter)?.ip || '';
+    node.innerHTML =
+      (choice ? '' : '<option value="">Выберите локальную сеть</option>') +
+      networks
+        .map(
+          (n) =>
+            `<option value="${esc(n.ip)}" ${n.ip === choice ? 'selected' : ''}>${esc(networkLabel(n))}</option>`,
+        )
+        .join('');
+    const button = $('[data-a="startPhone"]');
+    function note() {
+      choice = node.value;
+      const selected = networks.find((n) => n.ip === choice);
+      $('#netNote').textContent = !selected
+        ? 'Подключите ноутбук к сети или выберите «Через интернет».'
+        : selected.virtual_adapter
+          ? 'Это виртуальная сеть. Обычным телефонам она может быть недоступна.'
+          : 'Телефон и компьютер должны быть в одной доверенной сети. Подойдёт и точка доступа.';
+      button.disabled = !selected;
+    }
+    node.onchange = note;
+    note();
+  }
+  async function modes(internet = false, failure = '') {
+    if (connecting) return waitForLink();
+    if (phone) {
+      openPanel(
+        'phone',
+        'Вход в игру',
+        `<div class="invite"><div class="qr" role="img" aria-label="QR-код для входа в игру">${phone.qr}</div>
+        <div class="joinInfo"><div class="attending" aria-live="polite">${ic('people')}<span id="joinCount">С телефона · ${phone.joined || 0}</span></div>
+        <h3>Сканируйте код камерой</h3>
+        <p>${phone.online ? 'Можно через мобильный интернет.' : 'Подключитесь к общей сети Wi-Fi.'} Введите имя и нажмите «Войти в игру».</p>
+        <small id="joinedLast">${phone.joined ? 'Игроки уже в списке.' : 'Ждём первого игрока'}</small></div></div>
+        <div class="roomLink"><span>${phone.online ? 'Интернет · Cloudflare' : esc(phone.network?.label || 'Локальная сеть')} · страница проверена</span>
+        <input aria-label="Ссылка на игру" id="inviteUrl" readonly value="${esc(phone.url)}"></div>
+        <details class="helpLink"><summary>Телефон не подключается?</summary>
+        <p>${phone.online ? 'Откройте ссылку в браузере с доступом в интернет. Если связь пропала, создайте новый код или выберите общую сеть.' : 'Проверьте, что телефон подключён к той же сети, без изоляции гостей. В брандмауэре Windows проверьте доступ AveCorp для доверенной сети. Если есть VPN, попробуйте другой адаптер или режим «Через интернет».'}</p>
+        <p>Чтобы сменить подключение, вернитесь к ручному вводу. Имена и баллы сохранятся, а для входа понадобится новый код.</p></details>`,
+        b('stopPhone', 'Ручной ввод', '', 'flat') + b('close', 'К игре', 'check', 'primary'),
+      );
+      $('#inviteUrl').addEventListener('click', (e) => e.target.select());
+    } else {
+      openPanel(
+        'phone',
+        'Ответы с телефонов',
+        `<div class="netTabs">${b('lan', 'Общая сеть', 'desk', internet ? '' : 'chosen', 'aria-pressed="' + !internet + '"')}${b('internet', 'Через интернет', 'globe', internet ? 'chosen' : '', 'aria-pressed="' + internet + '"')}</div>
+        ${
+          internet
+            ? `<section class="netSetup"><h3>Временная ссылка</h3><p>Для разных сетей и мобильного интернета. В первый раз потребуется загрузить cloudflared с GitHub (56 МБ).</p>
+        <p>Любой, у кого есть ссылка, сможет войти. Имена, ответы и задания проходят через Cloudflare. Фотографии и правильные ответы остаются на компьютере.</p>
+        <small>Экспериментальный режим. Запустите заранее, ссылка может готовиться несколько минут.</small></section>`
+            : `<section class="netSetup"><label for="networkPick">Сеть компьютера</label>
+        <div class="netPick"><select id="networkPick"><option>Поиск сети…</option></select>${ib('netRefresh', 'Обновить список сетей', 'reset')}</div>
+        <p id="netNote"></p>
+        <small>Гости входят по имени и сразу попадают в список игроков. Ответы идут по локальной сети без шифрования.</small></section>`
+        }`,
+        b('close', 'Вводить самому', '', 'flat') +
+          (internet
+            ? b('startOnline', 'Создать ссылку', 'qr', 'primary')
+            : b('startPhone', 'Показать QR-код', 'qr', 'primary', 'disabled')),
+      );
+      $('#error').textContent = failure;
+      if (!internet) {
+        try {
+          networks = await rpc('networks');
+          refreshNetworks();
+        } catch (err) {
+          report(err);
+        }
+      }
+    }
     sync();
+  }
+  let connecting = false;
+  function waitForLink() {
+    openPanel(
+      'connecting',
+      'Создаём ссылку',
+      `<div class="waitingRoom">${ic('spark')}<p>Проверяем, когда страница откроется через интернет. Это может занять несколько минут. Пока можно играть с компьютера.</p></div>`,
+      b('cancelConnect', 'Отменить', '', 'flat') + b('close', 'Продолжить игру', 'play', 'primary'),
+    );
+  }
+  async function startOnline() {
+    if (connecting || phone) return;
+    connecting = true;
+    waitForLink();
+    drawHeader();
+    try {
+      phone = await rpc('phone', { enabled: true, online: true });
+      connecting = false;
+      reconnect();
+      if (overlay === 'connecting') await modes();
+      else toast('Ссылка готова. Нажмите «Телефоны», чтобы показать QR-код.');
+    } catch (e) {
+      connecting = false;
+      const cancelled = e.message === 'Подключение отменено.';
+      if (overlay === 'connecting') await modes(!cancelled, cancelled ? '' : e.message);
+      else if (!cancelled) toast(e.message);
+    } finally {
+      drawHeader();
+    }
+  }
+  async function connection(a) {
+    if (a === 'startOnline') {
+      void startOnline().catch(report);
+      return;
+    }
+    if (a === 'stopPhone') {
+      await collect(true);
+      const game = await rpc('phone', { enabled: false });
+      phone = null;
+      if (game) arrived(game);
+      closePanel();
+    } else {
+      openPanel(
+        'checking',
+        'Проверяем подключение',
+        `<div class="waitingRoom">${ic('spark')}<p>Открываем страницу для гостей на этом компьютере.</p></div>`,
+      );
+      try {
+        phone = await rpc('phone', { enabled: true, ip: choice || null, online: false });
+      } catch (err) {
+        await modes(false, err.message);
+        return;
+      }
+    }
+    reconnect();
+    raisedNames = [];
+    updateHands();
+    drawHeader();
+    if (phone) await modes();
   }
   function projection() {
     openPanel(
@@ -237,7 +362,16 @@ const live = (() => {
     const expected = room();
     const task = async () => {
       const reply = await rpc('collect', { close });
-      if (!reply || reply.key !== expected.key || reply.key !== room().key) return;
+      if (!reply || !phone) return;
+      if (reply.game) arrived(reply.game);
+      if (phone.joined !== reply.joined) {
+        phone.joined = reply.joined;
+        if ($('#joinCount')) $('#joinCount').textContent = 'С телефона · ' + reply.joined;
+        if ($('#joinedLast') && reply.joined && !reply.game)
+          $('#joinedLast').textContent = 'Игроки уже в списке.';
+        sync();
+      }
+      if (reply.key !== expected.key || reply.key !== room().key) return;
       const changed = reply.rows.filter((r) => r.n > latest);
       if (!changed.length && reply.rows.length === phoneRows.length) return;
       phoneRows = reply.rows;
@@ -301,6 +435,12 @@ const live = (() => {
   }
   async function act(a, el) {
     switch (a) {
+      case 'lan':
+      case 'internet':
+      case 'netRefresh':
+        if (a === 'netRefresh') choice = '';
+        await modes(a === 'internet');
+        break;
       case 'project':
         projection();
         break;
@@ -390,6 +530,7 @@ const live = (() => {
   return {
     sync,
     controls,
+    connection,
     modes,
     collect,
     act,

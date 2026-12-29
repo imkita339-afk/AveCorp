@@ -13,6 +13,7 @@ const esc = (s) =>
   );
 const pad = (x) => String(x).padStart(2, '0');
 const icons = {
+  globe: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18',
   spark: 'M12 1C13.6 9 15 10.4 23 12 15 13.6 13.6 15 12 23 10.4 15 9 13.6 1 12 9 10.4 10.4 9 12 1Z',
   people:
     'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17 3.2a4 4 0 0 1 0 7.6M22 21v-2a4 4 0 0 0-3-3.8',
@@ -134,7 +135,7 @@ function drawHeader() {
     (mode() === 'home'
       ? `<div class="brand">${ic('spark')}AveCorp</div>`
       : b('home', 'Меню', 'back', 'flat') + `<div class="crumb">${title[mode()] || ''}</div>`) +
-    `<nav>${b('guests', active().length ? plural(active().length, 'участник', 'участника', 'участников') : 'Добавить участников', 'people', 'flat')}
+    `<nav><div class="guestTools">${b('guests', active().length ? plural(active().length, 'участник', 'участника', 'участников') : 'Участники', 'people', 'flat')}${ib('addGuest', 'Добавить игрока', 'plus', 'addOne')}</div>
     ${b('scores', 'Счёт', 'trophy', 'flat')}${live.controls()}
     ${ib('settings', 'Настройки', 'gear', update ? 'available' : '')}${ib('full', 'Во весь экран · F11', full ? 'shrink' : 'full')}</nav>`;
 }
@@ -217,7 +218,7 @@ function pitch() {
     const who = (n - 1) % 4;
     main.innerHTML = `<div class="screen">${window.renderCard(S.deck[n - 1])}</div>`;
     foot.innerHTML = `<div class="row">${ib('prev', 'Назад', 'back')}<strong>${n} / ${limit}</strong><span class="speaker">${esc(names()[who] || 'Участник ' + (who + 1))}</span></div>
-      <div class="row"><strong id="time"></strong>${ib('timer', '30 секунд', 'clock')}${b('next', n === limit ? 'Финал' : 'Дальше', 'arrow', 'reverse primary')}</div>`;
+      <div class="row">${ib('addGuest', 'Добавить игрока', 'plus', 'addOne')}<strong id="time"></strong>${ib('timer', '30 секунд', 'clock')}${b('next', n === limit ? 'Финал' : 'Дальше', 'arrow', 'reverse primary')}</div>`;
   }
 }
 function scores() {
@@ -242,6 +243,7 @@ function scores() {
   $$('.rank').forEach((el, i) => (el.dataset.i = S.game.players.indexOf(people[i])));
   foot.innerHTML = b('home', 'В меню', 'back') + b('celebrate', 'Аплодисменты', 'spark', 'primary');
 }
+let lastScene = '';
 function render() {
   document.body.classList.toggle('still', !S.fx);
   shell.className = mode() + (inPitch() && S.slide > 0 && S.slide <= S.deck.length ? ' projecting' : '');
@@ -259,6 +261,17 @@ function render() {
   clockTick();
   live.sync();
   if (!S.fx) stopFx();
+  if (lastScene !== mode() && S.fx && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    main.getAnimations().forEach((a) => a.cancel());
+    main.animate(
+      [
+        { opacity: 0.62, transform: 'translateY(7px)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      { duration: 255, easing: 'cubic-bezier(.16,1,.3,1)' },
+    );
+  }
+  lastScene = mode();
 }
 
 function closePanel() {
@@ -268,9 +281,57 @@ function closePanel() {
 function openPanel(id, title, content, actions = '') {
   extra.pause();
   overlay = id;
+  panel.dataset.view = id;
   panel.innerHTML = `<div class="modalHead"><h2 id="modalTitle">${title}</h2>${ib('close', 'Закрыть', 'close')}</div>
     <div class="modalBody">${content}</div><div id="error" role="alert"></div>${actions ? `<div class="actions">${actions}</div>` : ''}`;
   if (!panel.open) panel.showModal();
+}
+function addGuest() {
+  openPanel(
+    'addGuest',
+    'Новый игрок',
+    `<label class="guestEntry" for="guestName">Имя участника</label>
+    <input id="guestName" autocomplete="off" placeholder="Например, Саша К." maxlength="64">
+    <p class="entryTip">Имя появится в списке сразу. Если есть тёзки, добавьте инициал.</p>`,
+    b('close', 'Отмена', '', 'flat') + b('submitGuest', 'Добавить', 'plus', 'primary'),
+  );
+  $('#guestName').focus();
+}
+function guestRow(p, i) {
+  return `<label class="person"><input type="checkbox" data-player="${i}" ${p.active ? 'checked' : ''}>${esc(p.name)}<small>${plural(p.turns, 'выход', 'выхода', 'выходов')}</small></label>`;
+}
+// Append only: never interrupt a price or a guest list being edited.
+function arrived(game, before = S.game.players.length) {
+  S.game = game;
+  const added = game.players.slice(before);
+  if (!added.length) return;
+  drawHeader();
+  updateHands();
+  extra.growBids();
+  if (mode() === 'scores') {
+    const top = $('.ranking')?.scrollTop || 0;
+    scores();
+    if ($('.ranking')) $('.ranking').scrollTop = top;
+  }
+  if (overlay === 'pick') pickList();
+  if (overlay === 'guests') {
+    const input = $('#roster');
+    const listed = input.value.split('\n').map((n) => n.trim().toLowerCase());
+    const append = added.filter((p) => !listed.includes(p.name.toLowerCase())).map((p) => p.name);
+    if (append.length)
+      input.setRangeText(
+        (input.value && !input.value.endsWith('\n') ? '\n' : '') + append.join('\n'),
+        input.value.length,
+        input.value.length,
+        'preserve',
+      );
+    $('.players').insertAdjacentHTML('beforeend', added.map((p, i) => guestRow(p, i + before)).join(''));
+    $('#guestNote').hidden = false;
+  }
+  const note = added.length === 1 ? `В игре · ${added[0].name}` : `Присоединились · ${added.length}`;
+  if (!panel.open) toast(note);
+  if ($('#joinedLast')) $('#joinedLast').textContent = note;
+  live.sync();
 }
 function guests() {
   const list = S.game.players;
@@ -279,8 +340,8 @@ function guests() {
     'Участники',
     `<p>Вставьте список по одному имени на строку. Если имена совпадают, добавьте инициалы.</p>
     <textarea id="roster" aria-label="Список участников" rows="7" placeholder="По одному имени на строку">${esc(list.map((p) => p.name).join('\n'))}</textarea>
-    ${list.length ? `<p>Снимите отметку, если гость отошёл. Его баллы сохранятся.</p><div class="players">${list.map((p, i) => `<label class="person"><input type="checkbox" data-player="${i}" ${p.active ? 'checked' : ''}>${esc(p.name)}<small>${plural(p.turns, 'выход', 'выхода', 'выходов')}</small></label>`).join('')}</div>` : ''}`,
-    b('saveGuests', 'Сохранить', 'check', 'primary'),
+    <p id="guestNote" ${list.length ? '' : 'hidden'}>Снимите отметку, если гость отошёл. Его баллы сохранятся.</p><div class="players">${list.map(guestRow).join('')}</div>`,
+    b('rosterLine', 'Ещё игрок', 'plus', 'flat') + b('saveGuests', 'Сохранить', 'check', 'primary'),
   );
   $('#roster').focus();
 }
@@ -368,21 +429,47 @@ function drawScreen() {
       .join('')}</div>`,
     b('undo', 'Отменить', 'reset', 'flat') + b('close', 'Готово', 'check', 'primary'),
   );
-  if (S.fx) {
+  if (S.fx && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const box = $('.drawn');
-    const chosen = box.innerHTML,
-      candidates = active();
-    let n = 0;
-    const rolling = setInterval(() => {
-      if (n++ >= 10 || !box.isConnected) {
-        clearInterval(rolling);
-        box.innerHTML = chosen;
-        box.classList.remove('spinning');
-        return;
-      }
-      box.classList.add('spinning');
-      box.textContent = candidates[Math.floor(Math.random() * candidates.length)].name;
-    }, 50);
+    const strip = document.createElement('div');
+    strip.className = 'raffleStrip';
+    strip.setAttribute('aria-hidden', 'true');
+    const players = active();
+    const tape = document.createElement('div');
+    // Move one short strip on the compositor instead of replacing text on a timer.
+    const rolls = Math.min(9, players.length + 3);
+    const pool = [...players];
+    for (let i = 0; i < rolls; i++) {
+      if (!pool.length) pool.push(...players);
+      const n = Math.floor(Math.random() * pool.length);
+      const line = document.createElement('div');
+      line.textContent = pool.splice(n, 1)[0].name;
+      tape.append(line);
+    }
+    strip.append(tape);
+    box.append(strip);
+    const easing = 'cubic-bezier(.16,1,.3,1)';
+    tape.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], {
+      duration: 760,
+      easing: 'cubic-bezier(.28,.65,.38,1)',
+      fill: 'forwards',
+    });
+    strip
+      .animate([{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.67 }, { opacity: 0 }], {
+        duration: 680,
+        fill: 'forwards',
+      })
+      .finished.then(() => strip.remove())
+      .catch(() => strip.remove());
+    box.querySelectorAll('strong').forEach((el, i) =>
+      el.animate(
+        [
+          { opacity: 0, transform: 'translateY(15px) scale(.96)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: 430, delay: 480 + i * 62, easing, fill: 'backwards' },
+      ),
+    );
   }
 }
 async function draw(volunteers = []) {
@@ -502,6 +589,25 @@ async function action(a, el) {
         await extra.saveBids();
         guests();
         break;
+      case 'rosterLine': {
+        const field = $('#roster');
+        if (field.value && !field.value.endsWith('\n')) field.value += '\n';
+        field.focus();
+        field.setSelectionRange(field.value.length, field.value.length);
+        field.scrollTop = field.scrollHeight;
+        break;
+      }
+      case 'addGuest':
+        addGuest();
+        break;
+      case 'submitGuest': {
+        const before = S.game.players.length;
+        const name = $('#guestName').value;
+        await set('addGuest', { name });
+        closePanel();
+        arrived(S.game, before);
+        break;
+      }
       case 'saveGuests': {
         const list = $('#roster').value.split('\n');
         const normalized = list.map((n) => n.trim().replace(/\s+/g, ' ').toLowerCase());
@@ -564,14 +670,8 @@ async function action(a, el) {
         break;
       case 'startPhone':
       case 'stopPhone':
-        if (phone) await live.collect(true);
-        phone = await rpc('phone', { enabled: a === 'startPhone' });
-        live.reconnect();
-        raisedNames = [];
-        updateHands();
-        drawHeader();
-        if (phone) phones();
-        else closePanel();
+      case 'startOnline':
+        await live.connection(a);
         break;
       case 'point':
       case 'minus':
@@ -711,10 +811,16 @@ async function action(a, el) {
 }
 document.addEventListener('click', (e) => {
   const el = e.target.closest('button[data-a]');
+  if (el && overlay === 'connecting' && el.dataset.a === 'cancelConnect') {
+    void rpc('cancelPhone').catch(report);
+    return;
+  }
   if (el) void action(el.dataset.a, el);
 });
 panel.addEventListener('input', (e) => {
   if (e.target.id === 'find') pickList();
+  if (e.target.id === 'guestName') $('#error').textContent = '';
+  if (e.target.id === 'roster') delete $('[data-a="saveGuests"]').dataset.confirm;
 });
 panel.addEventListener('cancel', (e) => {
   e.preventDefault();
@@ -727,7 +833,13 @@ document.addEventListener('keydown', (e) => {
     void action('full');
     return;
   }
-  if (panel.open) return;
+  if (panel.open) {
+    if (e.key === 'Enter' && !e.isComposing && e.target.id === 'guestName') {
+      e.preventDefault();
+      void action('submitGuest');
+    }
+    return;
+  }
   if (e.target.matches?.('input,textarea,select')) {
     if (e.key === 'Escape') {
       e.target.blur();

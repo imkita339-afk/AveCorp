@@ -3,9 +3,11 @@ mod deck;
 mod game;
 mod goods;
 mod hands;
+mod network;
 mod price;
 mod projector;
 mod state;
+mod tunnel;
 mod update;
 
 use serde::Deserialize;
@@ -16,6 +18,7 @@ use std::{
     collections::BTreeMap,
     env, fs,
     path::{Path, PathBuf},
+    sync::atomic::{AtomicBool, Ordering},
     sync::{Arc, RwLock},
     thread,
 };
@@ -53,6 +56,9 @@ enum Command {
     },
     Roster {
         names: Vec<String>,
+    },
+    AddGuest {
+        name: String,
     },
     Toggle {
         name: String,
@@ -104,8 +110,13 @@ enum Command {
     Minimize,
     Check,
     Install,
+    Networks,
+    CancelPhone,
     Phone {
         enabled: bool,
+        ip: Option<std::net::Ipv4Addr>,
+        #[serde(default)]
+        online: bool,
     },
 }
 #[derive(Deserialize, Debug)]
@@ -117,6 +128,7 @@ struct Request {
 enum Msg {
     Action(Request),
     Finish(u64, Reply, bool),
+    Started(u64, Box<Result<hands::Hands, String>>),
 }
 
 struct App {
@@ -154,6 +166,7 @@ impl App {
         let mut replacement = None;
         match command {
             Init => return Ok(self.view()),
+            AddGuest { name } => next.game.add(&name)?,
             Roster { names } => {
                 next.game.set_roster(names)?;
                 next.sync_bids();
@@ -398,15 +411,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         .with_url("ave://localhost/")
         .build(&window)?;
     let mut hands: Option<hands::Hands> = None;
-    let active_names = |app: &App| {
-        app.session
-            .game
-            .players
-            .iter()
-            .filter(|p| p.active)
-            .map(|p| p.name.clone())
-            .collect::<Vec<_>>()
-    };
+    let mut connecting: Option<(u64, Arc<AtomicBool>)> = None;
     let mut screen: Option<projector::Projector> = None;
     let mut updating = false;
     events.run(move |event, target, control| {
@@ -423,7 +428,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 event: WindowEvent::CloseRequested,
                 window_id,
                 ..
-            } if window_id == window.id() => *control = ControlFlow::Exit,
+            } if window_id == window.id() => {
+                if let Some((_,flag))=&connecting {flag.store(true,Ordering::Release);}
+                if let Some(h)=&hands { let _=h.commit_arrivals(&mut app.session,&app.root); }
+                hands=None;
+                *control=ControlFlow::Exit;
+            },
             Event::WindowEvent {
                 event: WindowEvent::CloseRequested,
                 window_id,
@@ -495,40 +505,69 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                         }
                         Ok(Value::Null)
                     }
-                    Command::Collect { close } => Ok(hands
-                        .as_ref()
-                        .map(|h| h.collect(close))
-                        .unwrap_or(Value::Null)),
-                    Command::Phone { enabled } => {
+                    Command::Collect { close } => match &hands {
+                        None=>Ok(Value::Null),
+                        Some(h)=>h.collect(close, &mut app.session, &app.root),
+                    },
+                    Command::Networks=>Ok(json!(network::list())),
+                    Command::CancelPhone=>{
+                        if let Some((old,flag))=connecting.take(){
+                            flag.store(true,Ordering::Release);
+                            send(old,Err("Подключение отменено.".into()));
+                        }
+                        Ok(Value::Null)
+                    },
+                    Command::Phone { enabled, ip, online } => {
                         if !enabled {
+                            if let Some(h)=&hands && let Err(msg)=h.commit_arrivals(&mut app.session,&app.root){
+                                send(id,Err(msg));
+                                return;
+                            }
                             hands = None;
-                            Ok(Value::Null)
+                            Ok(json!(app.session.game))
+                        } else if connecting.is_some() || hands.is_some() {
+                            Err("Сначала отключите текущий приём ответов.".into())
                         } else {
-                            hands::Hands::start().map(|h| {
-                                h.roster(active_names(&app));
-                                let v = json!({"url":h.url,"qr":h.qr});
-                                hands = Some(h);
-                                v
-                            })
+                            let flag=Arc::new(AtomicBool::new(false));
+                            connecting=Some((id,flag.clone()));
+                            let proxy=proxy.clone();
+                            let root=app.root.clone();
+                            thread::spawn(move || {
+                                let result=hands::Hands::start(ip,online,&root,&flag);
+                                let _=proxy.send_event(Msg::Started(id,Box::new(result)));
+                            });
+                            return;
                         }
                     }
                     cmd => {
                         let roster = matches!(
                             cmd,
-                            Command::Roster { .. } | Command::Toggle { .. } | Command::Reset
+                            Command::Roster { .. } | Command::AddGuest { .. } | Command::Toggle { .. } | Command::Reset
                         );
                         let r = app.act(cmd);
                         if roster && let Some(h) = &hands {
-                            h.roster(active_names(&app));
+                            h.roster(&app.session.game);
                         }
                         r
                     }
                 };
                 send(id, out);
             }
+            Event::UserEvent(Msg::Started(id,result))=>{
+                if connecting.as_ref().is_some_and(|(active,_)|*active==id) {
+                    connecting=None;
+                    send(id,result.map(|h|{
+                        h.roster(&app.session.game);
+                        let info=json!({"url":h.url,"qr":h.qr,"network":h.network,"online":h.network.is_none(),"joined":0});
+                        hands=Some(h);
+                        info
+                    }));
+                }
+            }
             Event::UserEvent(Msg::Finish(id, result, install)) => {
                 updating = false;
                 if install && result.is_ok() {
+                    hands=None;
                     *control = ControlFlow::Exit;
                 }
                 send(id, result);

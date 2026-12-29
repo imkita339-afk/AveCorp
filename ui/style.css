@@ -687,17 +687,35 @@ input[type='checkbox'] {
   font-size: 0.86rem;
 }
 .drawn {
+  position: relative;
+  overflow: hidden;
   text-align: center;
   font: 700 2rem/1.48 var(--font);
   color: var(--lime);
   display: grid;
   gap: 0.3rem;
   padding: 1rem 0;
-  animation: pop 0.4s ease-out;
 }
-.drawn.spinning {
+.drawn strong {
+  overflow-wrap: anywhere;
+}
+.raffleStrip {
+  position: absolute;
+  inset: 50% 0 auto;
+  transform: translateY(-50%);
+  height: 1.55em;
+  overflow: hidden;
   color: var(--purple);
-  filter: blur(1px);
+  mask-image: linear-gradient(transparent, black 22%, black 78%, transparent);
+}
+.raffleStrip > div > div {
+  height: 1.55em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.projecting .addOne {
+  color: var(--lime);
 }
 .qr {
   display: grid;

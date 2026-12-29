@@ -2,6 +2,7 @@ body {
   background: #100c1b;
 }
 #stage {
+  --arrive: cubic-bezier(0.16, 1, 0.3, 1);
   height: 100dvh;
   width: 100vw;
   display: grid;
@@ -60,9 +61,10 @@ body {
 h1 {
   font-size: min(11vw, 16vh);
 }
-h2 {
+.scene h2 {
   font-size: min(5.2vw, 8.5vh);
   line-height: 1.13;
+  padding-block-end: 0.08em;
 }
 h3 {
   font-size: min(3.2vw, 5.4vh);
@@ -95,11 +97,45 @@ h3 {
 .priceStage section {
   flex: 1;
 }
+.cue {
+  display: grid;
+  align-content: start;
+  gap: 1.5vh;
+  min-height: min(21vh, 12vw);
+  overflow-wrap: anywhere;
+}
+.cue .price,
+.cue .answerText {
+  animation: uncover 420ms var(--arrive);
+}
+.cue .winners {
+  animation: announce 240ms 120ms var(--arrive) both;
+}
+.cue h3:not(.price, .answerText),
+.leaders {
+  animation: announce 200ms var(--arrive);
+}
+@keyframes uncover {
+  from {
+    clip-path: inset(0 100% 0 0);
+    transform: translateX(-0.2em);
+  }
+  to {
+    clip-path: inset(0 -0.2em 0 -0.2em);
+    transform: none;
+  }
+}
+@keyframes announce {
+  from {
+    opacity: 0.25;
+  }
+}
 .scene .product {
   display: block;
-  width: 100%;
-  height: min(75vh, 52vw);
+  width: min(100%, 56.25vh);
+  aspect-ratio: 3 / 4;
   object-fit: contain;
+  border-radius: 1.4vw;
 }
 .scene .atlas {
   width: 100%;
@@ -126,15 +162,57 @@ h3 {
   font-weight: 770;
   color: #ffdc91;
 }
+.qrStage .scene {
+  gap: 3vw;
+}
+.qrStage .scene section {
+  gap: 6vh;
+  flex: 1;
+}
+.qrStage h2 {
+  font-size: min(5.2vw, 9.2vh);
+  line-height: 1.1;
+  font-weight: 850;
+}
+.qrStage em {
+  display: block;
+  width: fit-content;
+  color: var(--lime);
+  font-style: normal;
+  transform-origin: left bottom;
+  transform: skewX(-8deg);
+}
+.qrStage ol {
+  counter-reset: step;
+  display: grid;
+  gap: 2.8vh;
+}
+.qrStage li {
+  counter-increment: step;
+  display: flex;
+  align-items: baseline;
+  gap: 0.8em;
+  font-size: min(2.42vw, 4.1vh);
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: pretty;
+}
+.qrStage li::before {
+  content: counter(step, decimal-leading-zero);
+  color: var(--purple);
+  font: 650 0.76em var(--font);
+  min-width: 2em;
+}
 .scene .join {
-  width: min(43vw, 74vh);
-  height: min(43vw, 74vh);
+  width: min(46vw, 81vh);
+  aspect-ratio: 1;
   border-radius: 1.7vw;
   background: white;
   overflow: hidden;
   flex: none;
 }
 .join svg {
+  display: block;
   width: 100%;
   height: 100%;
   stroke: none;
@@ -151,6 +229,8 @@ h3 {
 }
 .photoStage .answerText {
   font-size: min(4.1vw, 7.6vh);
+  padding-block-end: 0.05em;
+  max-height: 44vh;
 }
 #stage .screen {
   height: min(92vh, 56.25vw);
@@ -188,10 +268,10 @@ ol {
   padding: 0;
   margin: 0;
 }
-li {
+.tabooStage li {
   display: flex;
   align-items: center;
-  min-height: 9vh;
+  height: 11vh;
   border-bottom: 1px solid var(--line);
   font-size: min(2.6vw, 4.6vh);
   line-height: 1.2;
@@ -199,7 +279,7 @@ li {
   overflow-wrap: anywhere;
   padding-block: 0.5vh;
 }
-li.breach {
+.tabooStage li.breach {
   color: #ff95ba;
   text-decoration: line-through;
 }
@@ -236,6 +316,9 @@ li.breach {
   height: 100%;
   transform-origin: left center;
   background: var(--lime);
+}
+.bar span.running {
+  transition: transform 160ms linear;
 }
 .lines {
   flex: 1;
@@ -278,6 +361,6 @@ li.breach {
   text-overflow: ellipsis;
 }
 .leaders strong,
-.leaders > div:nth-child(2) {
+.leaders > div.first {
   color: var(--lime);
 }

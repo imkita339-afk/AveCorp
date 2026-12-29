@@ -1,11 +1,12 @@
-//! Temporary, private LAN room. Only the current public prompt leaves the host.
+//! Temporary guest room. Only the public prompt leaves the host.
+use crate::{network, tunnel};
 use qrcode::{QrCode, render::svg};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::{BTreeMap, HashMap, HashSet},
     io::{Read, Write},
-    net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream, ToSocketAddrs, UdpSocket},
+    net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream},
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -30,6 +31,16 @@ struct Submission {
     answer: String,
     device: String,
 }
+#[derive(Deserialize, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+struct Registration {
+    name: String,
+    device: String,
+}
+
+fn valid_device(device: &str) -> bool {
+    device.len() == 32 && device.bytes().all(|c| c.is_ascii_hexdigit())
+}
 
 #[derive(Default)]
 struct Room {
@@ -39,7 +50,10 @@ struct Room {
     names: HashMap<String, String>,
     responses: BTreeMap<String, (u64, String)>,
     owners: HashMap<String, String>,
-    recent: HashMap<Ipv4Addr, Instant>,
+    inactive: HashSet<String>,
+    pending: Vec<String>,
+    recent: HashMap<String, Instant>,
+    arrivals: Vec<Instant>,
 }
 fn normalize(input: &str, limit: usize) -> Option<String> {
     if input.chars().any(|c| {
@@ -54,9 +68,49 @@ fn normalize(input: &str, limit: usize) -> Option<String> {
 }
 impl Room {
     fn roster(&mut self, names: Vec<String>) {
-        self.names = names.into_iter().map(|n| (n.to_lowercase(), n)).collect();
+        self.names = names
+            .into_iter()
+            .chain(self.pending.iter().cloned())
+            .filter(|n| !self.inactive.contains(&n.to_lowercase()))
+            .map(|n| (n.to_lowercase(), n))
+            .collect();
         self.responses.retain(|n, _| self.names.contains_key(n));
         self.owners.retain(|n, _| self.names.contains_key(n));
+    }
+    fn join(&mut self, entry: Registration) -> Result<String, u16> {
+        let name = normalize(&entry.name, 64).ok_or(422u16)?;
+        let key = name.to_lowercase();
+        if !valid_device(&entry.device) {
+            return Err(400);
+        }
+        if self.inactive.contains(&key) {
+            return Err(423);
+        }
+        if let Some(owner) = self.owners.get(&key) {
+            return if owner == &entry.device {
+                Ok(self.names[&key].clone())
+            } else {
+                Err(423)
+            };
+        }
+        if self.owners.values().any(|d| d == &entry.device) {
+            return Err(423);
+        }
+        if self.owners.len() >= 256 {
+            return Err(409);
+        }
+        self.arrivals
+            .retain(|at| at.elapsed() < Duration::from_secs(2));
+        if self.arrivals.len() >= 128 {
+            return Err(429);
+        }
+        self.arrivals.push(Instant::now());
+        if !self.names.contains_key(&key) {
+            self.pending.push(name.clone());
+            self.names.insert(key.clone(), name);
+        }
+        self.owners.insert(key.clone(), entry.device);
+        Ok(self.names[&key].clone())
     }
     fn update(&mut self, context: Context) {
         if context.key != self.turn.key
@@ -70,7 +124,7 @@ impl Room {
     }
     fn public(&self) -> Value {
         json!({"round":self.round,"kind":self.turn.kind,"prompt":self.turn.prompt,
-            "open":self.turn.open&&!self.names.is_empty(),"ready":!self.names.is_empty()})
+            "open":self.turn.open,"ready":!self.names.is_empty()})
     }
     fn host(&mut self, close: bool) -> Value {
         if close {
@@ -86,9 +140,9 @@ impl Room {
             })
             .collect();
         rows.sort_by_key(|r| r["n"].as_u64());
-        json!({"key":self.turn.key,"rows":rows})
+        json!({"key":self.turn.key,"rows":rows,"joined":self.owners.len()})
     }
-    fn submit(&mut self, s: Submission, ip: Ipv4Addr) -> Result<(), u16> {
+    fn submit(&mut self, s: Submission, _ip: Ipv4Addr) -> Result<(), u16> {
         if !self.turn.open || self.round != s.round {
             return Err(409);
         }
@@ -96,10 +150,11 @@ impl Room {
         if !self.names.contains_key(&key) {
             return Err(422);
         }
-        if s.device.len() != 32 || !s.device.bytes().all(|c| c.is_ascii_hexdigit()) {
+        if !valid_device(&s.device) {
             return Err(400);
         }
-        if self.owners.get(&key).is_some_and(|id| id != &s.device) {
+        let owner = self.owners.get(&key).ok_or(422u16)?;
+        if owner != &s.device {
             return Err(423);
         }
         let value = match self.turn.kind.as_str() {
@@ -116,11 +171,10 @@ impl Room {
         };
         self.recent
             .retain(|_, t| t.elapsed() < Duration::from_millis(650));
-        if self.recent.len() >= 256 || self.recent.contains_key(&ip) {
+        if self.recent.len() >= 256 || self.recent.contains_key(&s.device) {
             return Err(429);
         }
-        self.recent.insert(ip, Instant::now());
-        self.owners.insert(key.clone(), s.device);
+        self.recent.insert(s.device.clone(), Instant::now());
         self.sequence += 1;
         self.responses.insert(key, (self.sequence, value));
         Ok(())
@@ -130,6 +184,8 @@ impl Room {
 pub struct Hands {
     pub url: String,
     pub qr: String,
+    pub network: Option<network::Network>,
+    _tunnel: Option<tunnel::Tunnel>,
     room: Arc<Mutex<Room>>,
     stop: Arc<AtomicBool>,
     worker: Option<JoinHandle<()>>,
@@ -141,34 +197,39 @@ fn private_ip(addr: SocketAddr) -> Option<Ipv4Addr> {
     }
 }
 
-fn local_ip() -> Option<Ipv4Addr> {
-    // UDP connect выбирает интерфейс по таблице маршрутов, без отправки пакетов.
-    let route = || {
-        let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
-        socket.connect((Ipv4Addr::new(192, 0, 2, 1), 9)).ok()?;
-        private_ip(socket.local_addr().ok()?)
-    };
-    route().or_else(|| {
-        // Локальная сеть может работать без маршрута по умолчанию.
-        let pc = std::env::var("COMPUTERNAME").ok()?;
-        (pc.as_str(), 0)
-            .to_socket_addrs()
-            .ok()?
-            .find_map(private_ip)
-    })
-}
-
 impl Hands {
-    pub fn start() -> Result<Self, String> {
-        let ip = local_ip().ok_or("Подключите компьютер к частной сети Wi-Fi.")?;
+    pub fn start(
+        requested: Option<Ipv4Addr>,
+        online: bool,
+        root: &std::path::Path,
+        cancel: &AtomicBool,
+    ) -> Result<Self, String> {
+        let network = if online {
+            None
+        } else {
+            Some(network::select(requested)?)
+        };
+        let ip = network
+            .as_ref()
+            .map(|n| n.ip)
+            .unwrap_or(Ipv4Addr::LOCALHOST);
         let listener = TcpListener::bind((ip, 0))
             .map_err(|_| "Не удалось открыть страницу для гостей в этой сети.")?;
-        let host = listener
+        let addr = listener
             .local_addr()
-            .map_err(|_| "Не удалось определить адрес.")?
-            .to_string();
+            .map_err(|_| "Не удалось определить адрес.")?;
+        let tunnel = if online {
+            Some(tunnel::Tunnel::open(root, addr.port(), cancel)?)
+        } else {
+            None
+        };
+        let host = tunnel
+            .as_ref()
+            .map(|t| t.host.clone())
+            .unwrap_or_else(|| addr.to_string());
+        let scheme = if online { "https" } else { "http" };
         let path = format!("/{:032x}", rand::random::<u128>());
-        let url = format!("http://{host}{path}");
+        let url = format!("{scheme}://{host}{path}");
         let qr = QrCode::new(url.as_bytes())
             .map_err(|_| "Не удалось создать QR-код.")?
             .render::<svg::Color>()
@@ -207,7 +268,11 @@ impl Hands {
                     while !shutdown.load(Ordering::Acquire) {
                         match listener.accept() {
                             Ok((socket, peer)) => {
-                                if let Some(ip) = private_ip(peer) {
+                                if let Some(ip) = if online {
+                                    peer.ip().is_loopback().then_some(Ipv4Addr::LOCALHOST)
+                                } else {
+                                    private_ip(peer)
+                                } {
                                     let _ = tx.try_send((socket, ip));
                                 }
                             }
@@ -218,22 +283,85 @@ impl Hands {
                 });
             })
             .map_err(|_| "Не удалось запустить приём ответов.")?;
-        Ok(Self {
+        let h = Self {
+            network,
+            _tunnel: tunnel,
             url,
             qr,
             room,
             stop,
             worker: Some(worker),
-        })
+        };
+        if online {
+            tunnel::verify(&h.url, cancel)?;
+        } else {
+            network::check(&h.url)?;
+        }
+        Ok(h)
     }
-    pub fn roster(&self, names: Vec<String>) {
-        self.room.lock().unwrap().roster(names)
+    pub fn roster(&self, game: &crate::game::Game) {
+        let mut r = self.room.lock().unwrap();
+        r.inactive = game
+            .players
+            .iter()
+            .filter(|p| !p.active)
+            .map(|p| p.name.to_lowercase())
+            .collect();
+        r.roster(
+            game.players
+                .iter()
+                .filter(|p| p.active)
+                .map(|p| p.name.clone())
+                .collect(),
+        );
+    }
+    pub fn commit_arrivals(
+        &self,
+        session: &mut crate::state::Session,
+        root: &std::path::Path,
+    ) -> Result<bool, String> {
+        Self::persist(&mut self.room.lock().unwrap(), session, root)
+    }
+    fn persist(
+        r: &mut Room,
+        session: &mut crate::state::Session,
+        root: &std::path::Path,
+    ) -> Result<bool, String> {
+        if r.pending.is_empty() {
+            return Ok(false);
+        }
+        let mut next = session.clone();
+        for name in &r.pending {
+            if !next
+                .game
+                .players
+                .iter()
+                .any(|p| p.name.to_lowercase() == name.to_lowercase())
+            {
+                next.game.add(name)?;
+            }
+        }
+        next.save(root)?;
+        *session = next;
+        r.pending.clear();
+        Ok(true)
     }
     pub fn update(&self, ctx: Context) {
         self.room.lock().unwrap().update(ctx)
     }
-    pub fn collect(&self, close: bool) -> Value {
-        self.room.lock().unwrap().host(close)
+    pub fn collect(
+        &self,
+        close: bool,
+        session: &mut crate::state::Session,
+        root: &std::path::Path,
+    ) -> Result<Value, String> {
+        let mut r = self.room.lock().unwrap();
+        let changed = Self::persist(&mut r, session, root)?;
+        let mut reply = r.host(close);
+        if changed {
+            reply["game"] = json!(session.game);
+        }
+        Ok(reply)
     }
 }
 
@@ -251,6 +379,7 @@ impl Drop for Hands {
 enum Request {
     Page,
     State,
+    Join(Registration),
     Submit(Submission),
 }
 
@@ -281,7 +410,8 @@ fn request(mut input: impl Read, host: &str, path: &str, stop: &AtomicBool) -> O
         let mut lines = std::str::from_utf8(&buffer[..end]).ok()?.split("\r\n");
         let (method, target) = lines.next()?.strip_suffix(" HTTP/1.1")?.split_once(' ')?;
         let poll = method == "GET" && target == format!("{path}/state");
-        if !poll && target != path {
+        let join = method == "POST" && target == format!("{path}/join");
+        if !poll && !join && target != path {
             return None;
         }
         let mut headers = HashMap::new();
@@ -299,11 +429,19 @@ fn request(mut input: impl Read, host: &str, path: &str, stop: &AtomicBool) -> O
             return None;
         }
         let body = &buffer[end + 4..size];
-        if method == "GET" && body.is_empty() && !headers.contains_key("content-length") {
+        if method == "GET"
+            && body.is_empty()
+            && headers.get("content-length").is_none_or(|v| *v == "0")
+        {
             return Some(if poll { Request::State } else { Request::Page });
         }
+        let scheme = if host.ends_with(".trycloudflare.com") {
+            "https://"
+        } else {
+            "http://"
+        };
         if method != "POST"
-            || headers.get("origin")?.strip_prefix("http://")? != host
+            || headers.get("origin")?.strip_prefix(scheme)? != host
             || headers.get("content-type")?.split(';').next()? != "application/json"
         {
             return None;
@@ -315,7 +453,11 @@ fn request(mut input: impl Read, host: &str, path: &str, stop: &AtomicBool) -> O
         if body.len() < len {
             continue;
         }
-        return serde_json::from_slice(body).ok().map(Request::Submit);
+        return if join {
+            serde_json::from_slice(body).ok().map(Request::Join)
+        } else {
+            serde_json::from_slice(body).ok().map(Request::Submit)
+        };
     }
 }
 const PAGE: &str = include_str!("../ui/guest.html");
@@ -339,21 +481,34 @@ fn serve(
             "application/json",
             room.lock().unwrap().public().to_string(),
         ),
-        Some(Request::Submit(s)) => {
-            let code = match room.lock().unwrap().submit(s, ip) {
-                Ok(()) => "200 OK",
+        Some(req @ (Request::Submit(_) | Request::Join(_))) => {
+            let result = match req {
+                Request::Join(e) => room
+                    .lock()
+                    .unwrap()
+                    .join(e)
+                    .map(|name| json!({"name":name})),
+                Request::Submit(s) => room.lock().unwrap().submit(s, ip).map(|_| json!({})),
+                _ => unreachable!(),
+            };
+            let code = match result {
+                Ok(_) => "200 OK",
                 Err(409) => "409 Conflict",
                 Err(422) => "422 Unprocessable Content",
                 Err(423) => "423 Locked",
                 Err(429) => "429 Too Many Requests",
                 _ => "400 Bad Request",
             };
-            (code, "application/json", "{}".to_owned())
+            (
+                code,
+                "application/json",
+                result.unwrap_or_else(|_| json!({})).to_string(),
+            )
         }
         None => ("404 Not Found", "text/plain", String::new()),
     };
     stream.set_nonblocking(false)?;
-    stream.set_write_timeout(Some(Duration::from_millis(250)))?;
+    stream.set_write_timeout(Some(Duration::from_millis(1250)))?;
     let response = format!(
         "HTTP/1.1 {status}\r\nContent-Type: {mime}; charset=utf-8\r\nContent-Length: {}\r\n\
         Connection: close\r\nCache-Control: no-store\r\nReferrer-Policy: same-origin\r\n\
@@ -424,6 +579,58 @@ mod tests {
             device: "a".repeat(32),
         }
     }
+    fn guest(name: &str, id: &str) -> Registration {
+        Registration {
+            name: name.into(),
+            device: id.repeat(32),
+        }
+    }
+
+    #[test]
+    fn enter_empty_room_before_first_round_and_retry() {
+        let mut r = Room::default();
+        assert_eq!(r.join(guest("  Саша   К. ", "a")).unwrap(), "Саша К.");
+        assert_eq!(r.join(guest("саша к.", "a")).unwrap(), "Саша К.");
+        assert_eq!(r.join(guest("Саша К.", "b")), Err(423));
+        assert_eq!(r.join(guest("Александр", "a")), Err(423));
+        assert_eq!(r.pending, ["Саша К."]);
+        assert!(r.host(false)["rows"].as_array().unwrap().is_empty());
+        assert_eq!(r.host(false)["joined"], 1);
+        assert!(!r.public().to_string().contains("Саша"));
+        r.roster(vec!["Егор".into()]);
+        assert_eq!(r.names.len(), 2);
+        assert_eq!(r.join(guest("егор", "b")).unwrap(), "Егор");
+        assert_eq!(r.pending.len(), 1);
+    }
+    #[test]
+    fn validate_before_joining_and_respect_host_pause() {
+        let mut r = Room::default();
+        r.inactive.insert("игрок".into());
+        assert_eq!(r.join(guest("Игрок", "a")), Err(423));
+        for invalid in ["<em>", " ", "а\nб", &"я".repeat(65)] {
+            assert_eq!(r.join(guest(invalid, "a")), Err(422));
+        }
+        assert_eq!(r.join(guest("Иван", "x")), Err(400));
+        assert!(r.pending.is_empty());
+    }
+    #[test]
+    fn join_requires_matching_origin_in_both_modes() {
+        for (scheme, host) in [
+            ("http", "192.168.1.2:50000"),
+            ("https", "sample.trycloudflare.com"),
+        ] {
+            let parse =
+                |wire: &str| request(wire.as_bytes(), host, "/secret", &AtomicBool::new(false));
+            let body = json!({"name":"Гость","device":"a".repeat(32)}).to_string();
+            let wire = format!(
+                "POST /secret/join HTTP/1.1\r\nHost: {host}\r\nOrigin: {scheme}://{host}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+                body.len()
+            );
+            assert!(matches!(parse(&wire), Some(Request::Join(_))));
+            assert!(parse(&wire.replace("Origin: ", "Origin: other")).is_none());
+            assert!(parse(&wire.replace("/secret/", "/invalid/")).is_none());
+        }
+    }
     fn context(key: &str, kind: &str) -> Context {
         Context {
             key: key.into(),
@@ -439,6 +646,8 @@ mod tests {
         r.update(context("price:0", "price"));
         assert_eq!(r.submit(answer(&r, "71"), ip), Err(422));
         r.roster(vec!["Игрок".into()]);
+        assert_eq!(r.submit(answer(&r, "71"), ip), Err(422));
+        r.join(guest("игрок", "a")).unwrap();
         assert_eq!(r.submit(answer(&r, "-41"), ip), Err(400));
         r.submit(answer(&r, "12789"), ip).unwrap();
         assert_eq!(r.submit(answer(&r, "90"), ip), Err(429));
@@ -458,6 +667,7 @@ mod tests {
     fn reopens_hand_queue_for_each_performance() {
         let mut r = Room::default();
         r.roster(vec!["Игрок".into()]);
+        r.join(guest("игрок", "a")).unwrap();
         let mut c = context("mood", "hand");
         r.update(c.clone());
         r.submit(answer(&r, ""), Ipv4Addr::LOCALHOST).unwrap();
@@ -474,6 +684,7 @@ mod tests {
         let mut room = Room::default();
         for kind in ["photo", "taboo"] {
             room.roster(vec!["игрок".into()]);
+            room.join(guest("игрок", "a")).unwrap();
             room.update(context(kind, kind));
             room.recent.clear();
             for text in ["  ", "<b>", "x\n", "abc\u{202e}"] {
@@ -496,6 +707,7 @@ mod tests {
         let host = addr.to_string();
         let mut r = Room::default();
         r.roster(vec!["Игрок".into()]);
+        r.join(guest("игрок", "b")).unwrap();
         r.update(context("1", "price"));
         r.round = "room".into();
         let room = Mutex::new(r);
